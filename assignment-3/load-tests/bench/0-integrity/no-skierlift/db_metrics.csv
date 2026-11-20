@@ -1,0 +1,2 @@
+time,elapsed_s,tps,qps,rows_ins_s,rows_upd_s,hot_upd_pct,hit_ratio_pct,blks_read_s,wal_mb_s,fpi_s,conns,active,lock_waits,lwlock_waits,io_waits,autovacuum,disk_r_iops,disk_w_iops,disk_r_mb_s,disk_w_mb_s,disk_util_pct,db_size_mb
+04:21:16,1,18,15,0,0,,100.0,0,0.0,0,11,1,0,0,0,0,0,1,0.0,0.0,0.0,8

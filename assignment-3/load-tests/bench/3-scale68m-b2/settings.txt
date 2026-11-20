@@ -1,0 +1,1 @@
+settings: TOTAL=68000000 SKIER_LIFT=true (stopped by hand at ~49M rows: throughput had fallen to ~28K/s, write-IOPS bound)

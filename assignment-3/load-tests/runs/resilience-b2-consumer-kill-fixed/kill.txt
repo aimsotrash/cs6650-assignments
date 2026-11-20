@@ -1,0 +1,1 @@
+consumer JVM killed with kill -9 once it had written 547852 swipes; systemd restarted it (RestartSec=5). consumer with the redelivery check on the consumer thread

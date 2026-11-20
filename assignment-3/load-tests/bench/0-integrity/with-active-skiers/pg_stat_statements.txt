@@ -1,0 +1,12 @@
+ calls | mean_ms | total_ms |                            query                             
+-------+---------+----------+--------------------------------------------------------------
+   500 |   30.07 |    15037 | WITH ins AS ( INSERT INTO swipes (event_id, ingest_ts, skier
+     2 |   20.11 |       40 | SELECT (SELECT count(*) FROM swipes), (SELECT coalesce(sum(r
+     4 |    4.14 |       17 | SELECT (SELECT sum(xact_commit + xact_rollback) FROM pg_stat
+     1 |    0.06 |        0 | SELECT pg_stat_statements_reset()
+     2 |    0.02 |        0 | SELECT wal_bytes, wal_fpi FROM pg_stat_wal
+     4 |    0.00 |        0 | SET application_name = 'PostgreSQL JDBC Driver'
+     1 |    0.01 |        0 | SET application_name = 'bench-writer-3'
+     1 |    0.00 |        0 | SET application_name = 'bench-writer-10'
+(8 rows)
+

@@ -1,0 +1,13 @@
+Q1 skier_day                 n=20  p50     0.43 ms  max     1.41 ms
+Q1 fav lift (skier_lift)     n=20  p50     1.92 ms  max     2.63 ms
+Q3 resorts visited           n=20  p50     0.06 ms  max     0.50 ms
+Q2 top 100                   n=10  p50    22.64 ms  max    24.06 ms
+Q4 1 minute                  n=3   p50     0.15 ms  max     3.94 ms
+Q4 5 minutes                 n=3   p50     0.49 ms  max     0.73 ms
+Q4 60 minutes                n=3   p50     1.35 ms  max     1.63 ms
+A swipes/s peak+avg          n=1   p50     1.90 ms  max     1.90 ms
+A swipes/min                 n=1   p50     1.78 ms  max     1.78 ms
+A top skiers                 n=1   p50   124.83 ms  max   124.83 ms
+A top resorts                n=1   p50    51.37 ms  max    51.37 ms
+A resorts per skier          n=1   p50   490.35 ms  max   490.35 ms
+A runs histogram             n=1   p50   110.10 ms  max   110.10 ms

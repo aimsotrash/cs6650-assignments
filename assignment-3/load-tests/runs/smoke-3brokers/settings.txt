@@ -1,0 +1,1 @@
+run smoke-3brokers: 2 client(s) x 64 threads x 50000 swipes -> http://internal-cs6650-a3-alb-413422295.us-west-2.elb.amazonaws.com/skitrak

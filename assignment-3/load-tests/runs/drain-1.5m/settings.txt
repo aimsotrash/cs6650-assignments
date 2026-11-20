@@ -1,0 +1,1 @@
+backlog drain: database emptied, consumer stopped, 2 clients x 750K x 256 threads through the ALB to fill the queues, then the consumer started (its rate into postgres = the drain rate)

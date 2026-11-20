@@ -1,0 +1,2 @@
+run alb-warmup-2x4m: 2 client(s) x 256 threads x 4000000 swipes -> http://internal-cs6650-a3-alb-413422295.us-west-2.elb.amazonaws.com/skitrak
+client stdout lost: the idle ssh session (no output for ~7 min) was dropped by my home network; throughput.csv/png and metrics.json copied from the client hosts by hand

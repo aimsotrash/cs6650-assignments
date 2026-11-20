@@ -1,0 +1,18 @@
+WriteBench: writers=10 batch=1000 flush=100ms rate=10000/s total=300000 skiers=100000 dupRate=0.0 skierLift=true day=1
+04:20:19 written=49743 rate=9948/s buffered=8 batch p50/p95/p99/max=4/9/34/35ms persistLag p50/p95/p99/max=56/102/108/136ms dbFailures=0
+04:20:24 written=99894 rate=10030/s buffered=0 batch p50/p95/p99/max=3/7/18/20ms persistLag p50/p95/p99/max=54/100/105/121ms dbFailures=0
+04:20:29 written=149818 rate=9984/s buffered=0 batch p50/p95/p99/max=3/6/15/17ms persistLag p50/p95/p99/max=54/100/104/118ms dbFailures=0
+04:20:34 written=199668 rate=9970/s buffered=0 batch p50/p95/p99/max=2/4/15/17ms persistLag p50/p95/p99/max=53/99/103/118ms dbFailures=0
+04:20:39 written=249852 rate=10036/s buffered=0 batch p50/p95/p99/max=2/3/9/15ms persistLag p50/p95/p99/max=53/99/103/116ms dbFailures=0
+04:20:44 written=299838 rate=9997/s buffered=0 batch p50/p95/p99/max=2/4/11/17ms persistLag p50/p95/p99/max=53/99/103/117ms dbFailures=0
+===== WriteBench =====
+Swipes sent: 300000 (0 duplicates), new rows: 300000 (expected 300000)
+Time: 30.1 s, throughput: 9,964 swipes/s
+Batches: 2955, write time per batch p50/p95/p99/max: 2/6/17/35 ms, failed tries: 0
+Persist lag (commit - created) p50/p95/p99/max: 54/100/104/136 ms
+WAL: 226 MB, 789 bytes per swipe, 4 full-page images
+Check swipes rows: +300000 (expected +300000)
+Check skier_day runs: +300000 (expected +300000)
+Check skier_lift runs: +300000 (expected +300000)
+Check swipes_per_second: +300000 (expected +300000)
+CHECK PASSED

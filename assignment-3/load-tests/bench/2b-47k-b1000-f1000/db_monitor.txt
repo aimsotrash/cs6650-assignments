@@ -1,0 +1,14 @@
+samples: 64
+tps            avg       49.8  peak       71.0
+rows_ins_s     avg    60681.9  peak   117456.0
+rows_upd_s     avg    30909.0  peak    46785.0
+wal_mb_s       avg       23.5  peak       34.1
+fpi_s          avg        0.1  peak        2.0
+disk_w_iops    avg      152.6  peak      705.0
+disk_w_mb_s    avg       32.1  peak      158.5
+disk_util_pct  avg        9.3  peak       20.8
+active         avg        3.0  peak       11.0
+lwlock_waits   avg        0.8  peak        7.0
+hit_ratio_pct  avg     100.00  min      100.00
+lock wait time: 20 backend-seconds
+database size: 546 MB

@@ -1,0 +1,1 @@
+run final-3b-stress-1m: 2 client(s) x 256 threads x 500000 swipes -> http://internal-cs6650-a3-alb-413422295.us-west-2.elb.amazonaws.com/skitrak

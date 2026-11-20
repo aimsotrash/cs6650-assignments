@@ -1,0 +1,1 @@
+run resilience-b2-consumer-kill-fixed: 1 client(s) x 128 threads x 2500000 swipes -> http://172.31.27.20:8080/skitrak

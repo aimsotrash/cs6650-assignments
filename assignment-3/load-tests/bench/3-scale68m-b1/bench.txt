@@ -1,0 +1,125 @@
+WriteBench: writers=10 batch=1000 flush=100ms rate=max total=68000000 skiers=100000 dupRate=0.0 skierLift=false day=1
+04:24:40 written=587000 rate=117400/s buffered=40000 batch p50/p95/p99/max=52/188/200/223ms persistLag p50/p95/p99/max=480/546/657/740ms dbFailures=0
+04:24:45 written=1135000 rate=109600/s buffered=40000 batch p50/p95/p99/max=57/186/198/220ms persistLag p50/p95/p99/max=489/556/688/770ms dbFailures=0
+04:24:50 written=1584000 rate=89800/s buffered=40000 batch p50/p95/p99/max=59/199/617/996ms persistLag p50/p95/p99/max=486/1285/1338/1499ms dbFailures=0
+04:24:55 written=2152000 rate=113600/s buffered=40000 batch p50/p95/p99/max=57/183/210/228ms persistLag p50/p95/p99/max=465/553/688/1561ms dbFailures=0
+04:25 written=2673000 rate=104200/s buffered=40000 batch p50/p95/p99/max=59/190/326/464ms persistLag p50/p95/p99/max=470/808/910/1132ms dbFailures=0
+04:25:05 written=3101000 rate=85600/s buffered=40000 batch p50/p95/p99/max=75/376/405/410ms persistLag p50/p95/p99/max=483/1105/1157/1282ms dbFailures=0
+04:25:10 written=3362000 rate=52200/s buffered=40000 batch p50/p95/p99/max=124/390/408/408ms persistLag p50/p95/p99/max=1080/1142/1150/1473ms dbFailures=0
+04:25:15 written=3809000 rate=89400/s buffered=40000 batch p50/p95/p99/max=59/276/830/831ms persistLag p50/p95/p99/max=515/1372/1518/1717ms dbFailures=0
+04:25:20 written=4319000 rate=102000/s buffered=40000 batch p50/p95/p99/max=59/197/340/371ms persistLag p50/p95/p99/max=486/663/710/926ms dbFailures=0
+04:25:25 written=4843000 rate=104800/s buffered=40000 batch p50/p95/p99/max=61/188/214/350ms persistLag p50/p95/p99/max=490/660/711/897ms dbFailures=0
+04:25:30 written=5375000 rate=106400/s buffered=40000 batch p50/p95/p99/max=57/193/392/400ms persistLag p50/p95/p99/max=490/701/768/967ms dbFailures=0
+04:25:35 written=5867000 rate=98400/s buffered=40000 batch p50/p95/p99/max=65/196/298/386ms persistLag p50/p95/p99/max=496/687/845/962ms dbFailures=0
+04:25:40 written=6194000 rate=65400/s buffered=40000 batch p50/p95/p99/max=141/500/549/549ms persistLag p50/p95/p99/max=572/1490/1533/2044ms dbFailures=0
+04:25:45 written=6753000 rate=111800/s buffered=40000 batch p50/p95/p99/max=60/183/208/224ms persistLag p50/p95/p99/max=475/547/580/773ms dbFailures=0
+04:25:50 written=7301000 rate=109600/s buffered=40000 batch p50/p95/p99/max=58/186/214/236ms persistLag p50/p95/p99/max=475/549/671/795ms dbFailures=0
+04:25:55 written=7774000 rate=94600/s buffered=40000 batch p50/p95/p99/max=64/206/641/944ms persistLag p50/p95/p99/max=480/1203/1276/1487ms dbFailures=0
+04:26 written=8301000 rate=105400/s buffered=40000 batch p50/p95/p99/max=58/188/401/412ms persistLag p50/p95/p99/max=478/716/767/1018ms dbFailures=0
+04:26:05 written=8833000 rate=106400/s buffered=40000 batch p50/p95/p99/max=62/189/353/471ms persistLag p50/p95/p99/max=482/767/831/1076ms dbFailures=0
+04:26:10 written=9252000 rate=83800/s buffered=40000 batch p50/p95/p99/max=68/341/431/431ms persistLag p50/p95/p99/max=495/933/1124/1316ms dbFailures=0
+04:26:15 written=9647000 rate=79000/s buffered=40000 batch p50/p95/p99/max=119/395/415/415ms persistLag p50/p95/p99/max=518/1234/1259/1637ms dbFailures=0
+04:26:20 written=10163000 rate=103200/s buffered=40000 batch p50/p95/p99/max=58/198/383/430ms persistLag p50/p95/p99/max=483/796/854/1025ms dbFailures=0
+04:26:25 written=10726000 rate=112600/s buffered=40000 batch p50/p95/p99/max=58/181/202/239ms persistLag p50/p95/p99/max=471/545/593/784ms dbFailures=0
+04:26:30 written=11219000 rate=98600/s buffered=40000 batch p50/p95/p99/max=64/193/434/574ms persistLag p50/p95/p99/max=486/962/1000/1178ms dbFailures=0
+04:26:35 written=11724000 rate=101000/s buffered=40000 batch p50/p95/p99/max=61/199/348/374ms persistLag p50/p95/p99/max=494/739/812/966ms dbFailures=0
+04:26:40 written=12268000 rate=108800/s buffered=40000 batch p50/p95/p99/max=59/186/204/229ms persistLag p50/p95/p99/max=478/545/581/765ms dbFailures=0
+04:26:45 written=12626000 rate=71600/s buffered=40000 batch p50/p95/p99/max=116/390/573/577ms persistLag p50/p95/p99/max=552/1149/1161/1517ms dbFailures=0
+04:26:50 written=13044000 rate=83600/s buffered=40000 batch p50/p95/p99/max=72/377/505/506ms persistLag p50/p95/p99/max=515/1212/1333/1530ms dbFailures=0
+04:26:55 written=13536000 rate=98400/s buffered=40000 batch p50/p95/p99/max=65/200/454/614ms persistLag p50/p95/p99/max=498/894/934/1107ms dbFailures=0
+04:27 written=13869000 rate=66600/s buffered=40000 batch p50/p95/p99/max=100/449/480/480ms persistLag p50/p95/p99/max=575/1365/1419/1848ms dbFailures=0
+04:27:05 written=14373000 rate=100800/s buffered=40000 batch p50/p95/p99/max=61/197/538/589ms persistLag p50/p95/p99/max=491/725/928/1146ms dbFailures=0
+04:27:10 written=14893000 rate=104000/s buffered=40000 batch p50/p95/p99/max=61/195/213/229ms persistLag p50/p95/p99/max=495/679/909/1139ms dbFailures=0
+04:27:15 written=15407000 rate=102800/s buffered=40000 batch p50/p95/p99/max=66/195/286/357ms persistLag p50/p95/p99/max=488/672/724/913ms dbFailures=0
+04:27:20 written=15925000 rate=103600/s buffered=40000 batch p50/p95/p99/max=61/194/332/346ms persistLag p50/p95/p99/max=490/776/817/999ms dbFailures=0
+04:27:25 written=16379000 rate=90800/s buffered=40000 batch p50/p95/p99/max=75/238/271/322ms persistLag p50/p95/p99/max=518/695/726/1064ms dbFailures=0
+04:27:30 written=16789000 rate=82000/s buffered=40000 batch p50/p95/p99/max=101/356/378/579ms persistLag p50/p95/p99/max=504/1075/1124/1504ms dbFailures=0
+04:27:35 written=17074000 rate=57000/s buffered=40000 batch p50/p95/p99/max=118/393/402/403ms persistLag p50/p95/p99/max=843/1147/1158/1413ms dbFailures=0
+04:27:40 written=17511000 rate=87400/s buffered=40000 batch p50/p95/p99/max=70/388/449/474ms persistLag p50/p95/p99/max=493/1162/1177/1551ms dbFailures=0
+04:27:45 written=18331000 rate=164000/s buffered=40000 batch p50/p95/p99/max=52/94/485/648ms persistLag p50/p95/p99/max=269/799/936/1221ms dbFailures=0
+04:27:50 written=19151000 rate=164000/s buffered=40000 batch p50/p95/p99/max=51/101/295/392ms persistLag p50/p95/p99/max=271/343/789/922ms dbFailures=0
+04:27:55 written=19921000 rate=154000/s buffered=40000 batch p50/p95/p99/max=59/118/156/174ms persistLag p50/p95/p99/max=309/699/997/1172ms dbFailures=0
+04:28 written=20613000 rate=138400/s buffered=40000 batch p50/p95/p99/max=55/150/177/299ms persistLag p50/p95/p99/max=291/639/656/795ms dbFailures=0
+04:28:05 written=21090000 rate=95400/s buffered=40000 batch p50/p95/p99/max=102/151/192/192ms persistLag p50/p95/p99/max=543/688/724/837ms dbFailures=0
+04:28:10 written=21922000 rate=166400/s buffered=40000 batch p50/p95/p99/max=53/99/246/327ms persistLag p50/p95/p99/max=283/498/522/625ms dbFailures=0
+04:28:15 written=22679000 rate=151400/s buffered=40000 batch p50/p95/p99/max=60/116/196/326ms persistLag p50/p95/p99/max=314/501/567/685ms dbFailures=0
+04:28:20 written=23254000 rate=115000/s buffered=40000 batch p50/p95/p99/max=87/145/154/155ms persistLag p50/p95/p99/max=407/619/647/761ms dbFailures=0
+04:28:25 written=23653000 rate=79800/s buffered=40000 batch p50/p95/p99/max=128/158/179/225ms persistLag p50/p95/p99/max=651/723/783/939ms dbFailures=0
+04:28:30 written=24479000 rate=165200/s buffered=40000 batch p50/p95/p99/max=53/87/446/664ms persistLag p50/p95/p99/max=272/807/875/956ms dbFailures=0
+04:28:35 written=25305000 rate=165200/s buffered=40000 batch p50/p95/p99/max=53/94/325/547ms persistLag p50/p95/p99/max=275/692/799/902ms dbFailures=0
+04:28:40 written=26246000 rate=188200/s buffered=40000 batch p50/p95/p99/max=51/86/113/161ms persistLag p50/p95/p99/max=265/343/392/511ms dbFailures=0
+04:28:45 written=27015000 rate=153800/s buffered=40000 batch p50/p95/p99/max=58/124/175/183ms persistLag p50/p95/p99/max=290/620/719/856ms dbFailures=0
+04:28:50 written=27476000 rate=92200/s buffered=40000 batch p50/p95/p99/max=117/153/179/220ms persistLag p50/p95/p99/max=604/686/742/877ms dbFailures=0
+04:28:55 written=28093000 rate=123400/s buffered=40000 batch p50/p95/p99/max=65/169/180/211ms persistLag p50/p95/p99/max=307/732/804/943ms dbFailures=0
+04:29 written=28970000 rate=175400/s buffered=40000 batch p50/p95/p99/max=49/82/452/619ms persistLag p50/p95/p99/max=255/764/852/963ms dbFailures=0
+04:29:05 written=29956000 rate=197200/s buffered=40000 batch p50/p95/p99/max=48/85/105/155ms persistLag p50/p95/p99/max=254/318/346/451ms dbFailures=0
+04:29:10 written=30954000 rate=199600/s buffered=40000 batch p50/p95/p99/max=47/79/102/125ms persistLag p50/p95/p99/max=250/313/346/417ms dbFailures=0
+04:29:15 written=31718000 rate=152800/s buffered=40000 batch p50/p95/p99/max=56/123/136/153ms persistLag p50/p95/p99/max=287/535/630/767ms dbFailures=0
+04:29:20 written=32095000 rate=75400/s buffered=40000 batch p50/p95/p99/max=129/190/247/250ms persistLag p50/p95/p99/max=663/819/857/1033ms dbFailures=0
+04:29:25 written=32654000 rate=111800/s buffered=40000 batch p50/p95/p99/max=72/164/556/731ms persistLag p50/p95/p99/max=477/893/940/1026ms dbFailures=0
+04:29:30 written=33402000 rate=149600/s buffered=40000 batch p50/p95/p99/max=53/178/198/248ms persistLag p50/p95/p99/max=287/551/571/772ms dbFailures=0
+04:29:35 written=33703000 rate=60200/s buffered=40000 batch p50/p95/p99/max=140/372/757/757ms persistLag p50/p95/p99/max=648/1348/1448/1571ms dbFailures=0
+04:29:40 written=34230000 rate=105400/s buffered=40000 batch p50/p95/p99/max=54/317/693/694ms persistLag p50/p95/p99/max=272/1579/1779/1977ms dbFailures=0
+04:29:45 written=34803000 rate=114600/s buffered=40000 batch p50/p95/p99/max=50/407/628/759ms persistLag p50/p95/p99/max=260/1463/2130/2315ms dbFailures=0
+04:29:50 written=35613000 rate=162000/s buffered=40000 batch p50/p95/p99/max=55/116/181/214ms persistLag p50/p95/p99/max=285/741/1656/2416ms dbFailures=0
+04:29:55 written=36256000 rate=128600/s buffered=40000 batch p50/p95/p99/max=68/140/170/170ms persistLag p50/p95/p99/max=315/693/733/871ms dbFailures=0
+04:30 written=36791000 rate=107000/s buffered=40000 batch p50/p95/p99/max=97/140/157/166ms persistLag p50/p95/p99/max=444/658/731/907ms dbFailures=0
+04:30:05 written=37479000 rate=137600/s buffered=40000 batch p50/p95/p99/max=52/85/1372/1416ms persistLag p50/p95/p99/max=273/1554/1609/1718ms dbFailures=0
+04:30:10 written=38371000 rate=178400/s buffered=40000 batch p50/p95/p99/max=52/87/160/274ms persistLag p50/p95/p99/max=272/418/480/581ms dbFailures=0
+04:30:15 written=39029000 rate=131600/s buffered=40000 batch p50/p95/p99/max=63/149/173/193ms persistLag p50/p95/p99/max=302/678/787/925ms dbFailures=0
+04:30:20 written=39443000 rate=82800/s buffered=40000 batch p50/p95/p99/max=120/150/167/185ms persistLag p50/p95/p99/max=594/680/715/851ms dbFailures=0
+04:30:25 written=40146000 rate=140600/s buffered=40000 batch p50/p95/p99/max=53/151/187/240ms persistLag p50/p95/p99/max=268/692/724/865ms dbFailures=0
+04:30:30 written=41164000 rate=203600/s buffered=40000 batch p50/p95/p99/max=47/80/99/121ms persistLag p50/p95/p99/max=246/303/340/452ms dbFailures=0
+04:30:35 written=42043000 rate=175800/s buffered=40000 batch p50/p95/p99/max=53/90/104/126ms persistLag p50/p95/p99/max=275/370/402/503ms dbFailures=0
+04:30:40 written=42720000 rate=135400/s buffered=40000 batch p50/p95/p99/max=60/102/754/839ms persistLag p50/p95/p99/max=322/1081/1133/1289ms dbFailures=0
+04:30:45 written=43503000 rate=156600/s buffered=40000 batch p50/p95/p99/max=50/133/158/171ms persistLag p50/p95/p99/max=260/585/645/795ms dbFailures=0
+04:30:50 written=43888000 rate=77000/s buffered=40000 batch p50/p95/p99/max=126/156/162/162ms persistLag p50/p95/p99/max=651/699/706/836ms dbFailures=0
+04:30:55 written=44786000 rate=179600/s buffered=40000 batch p50/p95/p99/max=48/87/325/497ms persistLag p50/p95/p99/max=258/636/700/798ms dbFailures=0
+04:31 written=45783000 rate=199400/s buffered=40000 batch p50/p95/p99/max=48/79/100/109ms persistLag p50/p95/p99/max=250/308/329/414ms dbFailures=0
+04:31:05 written=46497000 rate=142800/s buffered=40000 batch p50/p95/p99/max=56/139/184/236ms persistLag p50/p95/p99/max=275/631/720/854ms dbFailures=0
+04:31:10 written=47012000 rate=103000/s buffered=40000 batch p50/p95/p99/max=101/147/185/202ms persistLag p50/p95/p99/max=545/686/743/910ms dbFailures=0
+04:31:15 written=47467000 rate=91000/s buffered=40000 batch p50/p95/p99/max=106/154/175/201ms persistLag p50/p95/p99/max=549/692/753/922ms dbFailures=0
+04:31:20 written=48286000 rate=163800/s buffered=40000 batch p50/p95/p99/max=60/91/99/105ms persistLag p50/p95/p99/max=300/381/415/517ms dbFailures=0
+04:31:25 written=48747000 rate=92200/s buffered=40000 batch p50/p95/p99/max=82/179/858/1062ms persistLag p50/p95/p99/max=470/1324/1444/1704ms dbFailures=0
+04:31:30 written=48973000 rate=45200/s buffered=40000 batch p50/p95/p99/max=143/648/655/676ms persistLag p50/p95/p99/max=694/1862/1938/2200ms dbFailures=0
+04:31:35 written=49570000 rate=119400/s buffered=40000 batch p50/p95/p99/max=53/236/746/746ms persistLag p50/p95/p99/max=284/1680/2126/2360ms dbFailures=0
+04:31:40 written=50428000 rate=171600/s buffered=40000 batch p50/p95/p99/max=49/88/153/383ms persistLag p50/p95/p99/max=258/324/362/767ms dbFailures=0
+04:31:45 written=50899000 rate=94200/s buffered=40000 batch p50/p95/p99/max=72/418/566/586ms persistLag p50/p95/p99/max=359/1725/2067/2389ms dbFailures=0
+04:31:50 written=51687000 rate=157600/s buffered=40000 batch p50/p95/p99/max=52/85/809/863ms persistLag p50/p95/p99/max=270/1001/1064/1214ms dbFailures=0
+04:31:55 written=52452000 rate=153000/s buffered=40000 batch p50/p95/p99/max=55/112/270/442ms persistLag p50/p95/p99/max=280/594/671/830ms dbFailures=0
+04:32 written=53047000 rate=119000/s buffered=40000 batch p50/p95/p99/max=64/151/315/425ms persistLag p50/p95/p99/max=336/653/722/859ms dbFailures=0
+04:32:05 written=53438000 rate=78200/s buffered=40000 batch p50/p95/p99/max=123/164/177/178ms persistLag p50/p95/p99/max=641/741/804/968ms dbFailures=0
+04:32:10 written=54245000 rate=161400/s buffered=40000 batch p50/p95/p99/max=54/133/201/370ms persistLag p50/p95/p99/max=282/608/661/821ms dbFailures=0
+04:32:15 written=55046000 rate=160200/s buffered=40000 batch p50/p95/p99/max=57/87/368/434ms persistLag p50/p95/p99/max=294/583/664/741ms dbFailures=0
+04:32:20 written=55830000 rate=156800/s buffered=40000 batch p50/p95/p99/max=59/92/108/118ms persistLag p50/p95/p99/max=303/375/398/500ms dbFailures=0
+04:32:25 written=56707000 rate=175400/s buffered=40000 batch p50/p95/p99/max=52/87/480/546ms persistLag p50/p95/p99/max=272/665/748/839ms dbFailures=0
+04:32:30 written=57537000 rate=166000/s buffered=40000 batch p50/p95/p99/max=50/137/159/170ms persistLag p50/p95/p99/max=265/559/686/829ms dbFailures=0
+04:32:35 written=58207000 rate=134000/s buffered=40000 batch p50/p95/p99/max=61/138/157/270ms persistLag p50/p95/p99/max=293/570/635/739ms dbFailures=0
+04:32:40 written=58711000 rate=100800/s buffered=40000 batch p50/p95/p99/max=110/159/169/175ms persistLag p50/p95/p99/max=600/684/689/824ms dbFailures=0
+04:32:45 written=59669000 rate=191600/s buffered=40000 batch p50/p95/p99/max=48/85/137/273ms persistLag p50/p95/p99/max=251/381/449/547ms dbFailures=0
+04:32:50 written=60668000 rate=199800/s buffered=40000 batch p50/p95/p99/max=48/79/100/110ms persistLag p50/p95/p99/max=251/308/333/425ms dbFailures=0
+04:32:55 written=61534000 rate=173200/s buffered=40000 batch p50/p95/p99/max=52/119/145/172ms persistLag p50/p95/p99/max=265/525/678/820ms dbFailures=0
+04:33 written=62041000 rate=101400/s buffered=40000 batch p50/p95/p99/max=111/142/167/212ms persistLag p50/p95/p99/max=561/653/706/876ms dbFailures=0
+04:33:05 written=62526000 rate=97000/s buffered=40000 batch p50/p95/p99/max=109/145/199/239ms persistLag p50/p95/p99/max=568/676/728/918ms dbFailures=0
+04:33:10 written=63325000 rate=159800/s buffered=40000 batch p50/p95/p99/max=58/101/141/171ms persistLag p50/p95/p99/max=289/404/608/714ms dbFailures=0
+04:33:15 written=64046000 rate=144200/s buffered=40000 batch p50/p95/p99/max=65/117/141/191ms persistLag p50/p95/p99/max=341/523/671/808ms dbFailures=0
+04:33:20 written=64572000 rate=105200/s buffered=40000 batch p50/p95/p99/max=64/198/653/942ms persistLag p50/p95/p99/max=382/1163/1226/1355ms dbFailures=0
+04:33:25 written=64881000 rate=61800/s buffered=40000 batch p50/p95/p99/max=108/397/421/457ms persistLag p50/p95/p99/max=784/1180/1218/1615ms dbFailures=0
+04:33:30 written=65129000 rate=49600/s buffered=40000 batch p50/p95/p99/max=117/410/418/432ms persistLag p50/p95/p99/max=1069/1144/1164/1561ms dbFailures=0
+04:33:35 written=65522000 rate=78600/s buffered=40000 batch p50/p95/p99/max=95/318/406/515ms persistLag p50/p95/p99/max=646/1006/1108/1353ms dbFailures=0
+04:33:40 written=65985000 rate=92600/s buffered=40000 batch p50/p95/p99/max=58/354/635/659ms persistLag p50/p95/p99/max=300/1331/1535/1967ms dbFailures=0
+04:33:45 written=66163000 rate=35600/s buffered=40000 batch p50/p95/p99/max=198/647/884/1144ms persistLag p50/p95/p99/max=1204/2654/2734/3301ms dbFailures=0
+04:33:50 written=66860000 rate=139400/s buffered=40000 batch p50/p95/p99/max=65/114/316/540ms persistLag p50/p95/p99/max=318/721/786/887ms dbFailures=0
+04:33:55 written=67637000 rate=155400/s buffered=36000 batch p50/p95/p99/max=56/145/168/195ms persistLag p50/p95/p99/max=292/603/798/913ms dbFailures=0
+04:34 written=67975000 rate=67600/s buffered=4000 batch p50/p95/p99/max=90/130/157/170ms persistLag p50/p95/p99/max=463/618/643/777ms dbFailures=0
+===== WriteBench =====
+Swipes sent: 68000000 (0 duplicates), new rows: 68000000 (expected 68000000)
+Time: 565.6 s, throughput: 120,226 swipes/s
+Batches: 68000, write time per batch p50/p95/p99/max: 59/181/388/1416 ms, failed tries: 0
+Persist lag (commit - created) p50/p95/p99/max: 329/809/1305/3301 ms
+WAL: 36,989 MB, 570 bytes per swipe, 285,012 full-page images
+Check swipes rows: +68000000 (expected +68000000)
+Check skier_day runs: +68000000 (expected +68000000)
+Check skier_lift runs: +0 (expected +0)
+Check swipes_per_second: +68000000 (expected +68000000)
+CHECK PASSED

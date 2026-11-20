@@ -1,0 +1,1 @@
+run smoke-100k: 1 client(s) x 64 threads x 100000 swipes -> http://172.31.27.20:8080/skitrak

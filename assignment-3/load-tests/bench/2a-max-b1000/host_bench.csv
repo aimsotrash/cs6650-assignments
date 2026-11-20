@@ -1,0 +1,4 @@
+time,cpu_busy_pct,cpu_steal_pct,mem_used_mb,net_in_kbps,net_out_kbps
+05:09:58,17,0,463,43,20413
+05:10:03,6,0,855,39,20352
+05:10:08,4,0,1475,37,20484

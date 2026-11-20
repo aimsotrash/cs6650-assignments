@@ -1,0 +1,5 @@
+samples: 35 (15 with traffic)
+queue depth: peak 2543, average 2238
+publish rate: peak 33893/s, average 24261/s
+ack (consume) rate: peak 34000/s, average 24330/s
+dead letters at the end: 0

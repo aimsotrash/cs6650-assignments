@@ -1,0 +1,336 @@
+\documentclass[10pt]{article}
+\usepackage[margin=0.75in]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,fit}
+\usepackage{enumitem}
+\usepackage{amsmath}
+\usepackage{caption}
+\usepackage[compact]{titlesec}
+\usepackage[hidelinks]{hyperref}
+\usepackage{needspace}
+\usepackage{verbatim}
+\usepackage{array}
+\setlist{nosep,leftmargin=*}
+\setlength{\parskip}{3pt}
+\setlength{\parindent}{0pt}
+\setlength{\emergencystretch}{1em}
+\clubpenalty=10000
+\widowpenalty=10000
+
+% shows the screenshot if the file exists, otherwise a box saying what goes there
+\newcommand{\screenshot}[4][3.2in]{%
+  \IfFileExists{images/#2}{\includegraphics[width=#3,height=#1,keepaspectratio]{images/#2}}{%
+    \fbox{\parbox[c][1.2in][c]{#3}{\centering\small Screenshot goes here: \texttt{\detokenize{images/#2}}\\ (#4)}}}}
+% two plots side by side
+\newcommand{\pair}[3]{\begin{figure}[!htbp]\centering\includegraphics[width=0.495\textwidth]{images/#1}\hfill\includegraphics[width=0.495\textwidth]{images/#2}\caption{#3}\end{figure}}
+\newcommand{\tall}[4]{\begin{figure}[!htbp]\centering\begin{minipage}[t]{0.465\textwidth}\includegraphics[width=\linewidth]{images/#1}\end{minipage}\hspace{0.04\textwidth}\begin{minipage}[t]{0.465\textwidth}\includegraphics[width=\linewidth]{images/#2}\\[2pt]\includegraphics[width=\linewidth]{images/#3}\end{minipage}\caption{#4}\end{figure}}
+\captionsetup{font=footnotesize,skip=2pt}
+
+\begin{document}
+\begin{center}
+{\Large\bfseries CS6650 Assignment 3: Persistence, Write-Behind and the Stats API}\\[4pt]
+Nikhil Pawar \quad | \quad November 2026
+\end{center}
+
+\section{Git Repository}
+\url{https://github.com/aimsotrak/cs6650-assignments}, folder \texttt{assignment-3/}:
+\texttt{/database} (schema, settings, queries), \texttt{/consumer-v3} (consumer with persistence and write-behind), \texttt{/server-v3} (ingest server with the stats and metrics APIs), \texttt{/client} (load client), \texttt{/deployment}, \texttt{/monitoring} (metrics scripts), \texttt{/load-tests} (scripts, \texttt{bench/} and \texttt{runs/} results), \texttt{/report}, \texttt{AI\_USAGE.md}, \texttt{transcripts/}.
+
+% ======================= DATABASE DESIGN DOCUMENT (2 pages max) =======================
+\section{Database Design Document}
+\begingroup\small
+\subsection{Database choice: PostgreSQL 17 (relational)}
+One primary on an m8azn.large (2 cores, 8 GB, 100 GB gp3). \textbf{Why relational for these queries:} Q1 (skier totals and favorite lift) and Q3 (resorts visited) are lookups by skier, but Q2 (top 100 per resort and day), Q4 (unique skiers in a time window) and every analytics query (swipes per second/minute, most active skiers and resorts, participation) are \texttt{GROUP BY}, \texttt{ORDER BY \dots\ LIMIT} or distinct-count questions; with SQL, indexes and rollups all of them are answered in one place. Each batch is a single statement, \texttt{INSERT \dots\ SELECT FROM unnest(arrays) ON CONFLICT (event\_id) DO NOTHING RETURNING \dots} feeding the aggregate upserts, so only swipes that were really new reach the aggregates and a batch written twice (redelivery, replay) changes nothing; raw rows and aggregates commit together. \textbf{Fast enough:} WriteBench (the real write path, no RabbitMQ) gave 180--203K swipes/s for batch sizes 500--5000 on small tables and 142,296/s sustained for 68M rows (\texttt{bench/2a-*}, \texttt{3-scale68m-b1cov}).
+\textbf{Rejected:} DynamoDB (about \$0.63 per million writes at on-demand list price, my estimate, not measured; at $\ge$2 writes per swipe the 100M-swipe endurance run would cost about \$126, and it has no GROUP BY or count-distinct); Cassandra/Scylla (fast writes, but counters are not idempotent, no \texttt{ORDER BY} across partitions or distinct counts, so analytics would move into the app); Redis (a good leaderboard cache but a weak system of record: no history, memory-bound); MySQL/InnoDB (clusters rows on the primary key, so UUID keys split pages; no \texttt{unnest}/data-modifying CTE). \textbf{Consistency:} one primary, so a committed swipe is visible to every read; the only staleness is the write-behind delay in front of it (below).
+
+\subsection{Schema and indexing strategy}
+\begin{center}\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}llp{3.45in}r@{}}
+\toprule
+\textbf{Table} & \textbf{Primary key} & \textbf{Purpose} & \textbf{Size, 68M swipes}\\
+\midrule
+\texttt{swipes} & \texttt{event\_id} uuid & every swipe once (history; the idempotency key); 8 columns, widest first so tuples have no padding & 9 GB\\
+\texttt{skier\_day} & (resort, day, skier) & runs, vertical, last\_ts per skier per resort/day: Q1 totals, Q2, Q3, analytics & 1M rows\\
+\texttt{active\_skiers} & (minute, resort) & \texttt{bit(100000)} bitmap of the skiers seen in that minute: Q4 & 10 rows/min\\
+\texttt{swipes\_per\_second} & (second, resort) & swipes per second and resort: analytics & 1 row/s/resort\\
+\bottomrule
+\end{tabular}\end{center}
+\textbf{Indexes.} (1) \texttt{swipes} PK on a \emph{time-ordered} \texttt{event\_id} (UUIDv7 layout, made by the servers): inserts append at the index's right edge instead of landing randomly in a 2.7 GB index. (2) \texttt{swipes (skier\_id, resort\_id, day\_id, lift\_id)}: Q1's favorite lift is an index-only scan (autovacuum every 1M inserts keeps the visibility map current); one entry per swipe. (3) BRIN on \texttt{swipes(ingest\_ts)}: 168 KB at 68M rows, for ad-hoc time ranges, nearly free per insert. (4) \texttt{skier\_day (skier\_id)}: Q1/Q3, at most 10 rows per skier and day. \textbf{No index on \texttt{skier\_day.vertical}:} Q2 is a PK range scan of at most 100K rows plus a top-N sort, 23.0--23.3 ms at 68M swipes, and since the column that changes is unindexed every update is HOT (fillfactor 80): no index writes. \textbf{Write cost:} 511 bytes of WAL per swipe; 142K swipes/s at 68M rows with the disk 58\% busy (average). \textbf{Each key includes the resort and each resort has one live writer}, so live writers never touch the same row; the dead-letter replayer is a second writer, so every upsert locks its rows in key order (found by the outage test, Section~\ref{sec:resil}).
+
+\textbf{Measured at 68M rows} (WriteBench, 10 writers, batch 1000 / 100 ms, \texttt{load-tests/bench/3-scale68m-*}):
+\begin{center}\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+\textbf{Q1 favorite lift via} & \textbf{Write rate} & \textbf{WAL B/swipe} & \textbf{Q1 p50} & \textbf{Write IOPS} & \textbf{DB size}\\
+\midrule
+B1: \texttt{skier\_id} index only & 120,226/s & 570 & 303.43 ms & 665 & 10.7 GB\\
+B2: \texttt{skier\_lift} table & 147K$\to$28K/s (stopped, 49M rows) & n/a & 1.92 ms & 2,543 & 7.9 GB\\
+\textbf{Covering index (chosen)} & \textbf{142,296/s} & \textbf{511} & \textbf{0.24 ms} & 935 & 9.2 GB\\
+\bottomrule
+\end{tabular}\end{center}
+B1 needs about 680 heap reads for a skier (303 ms, over my 200 ms target). B2 answers fast but its $\sim$30M randomly updated rows pushed the disk to its IOPS limit (the covering index costs one sequential-ish entry per swipe and stayed cached). \textbf{Q4 (unique skiers in a window):} my first design, a btree on \texttt{(ingest\_ts, skier\_id)} and \texttt{count(DISTINCT skier\_id)}, took 908.56 ms for 10 s, 5,094.74 ms for 1 minute and 109,645 ms for 5 minutes (p50 of 3; max 324 s) at 68M rows and the index was 2.7 GB; the \texttt{active\_skiers} rollup, updated in the same statement as the insert, answers 1, 5 and 60 minutes in 0.17, 0.39 and 0.69 ms (exact, \texttt{bit\_count(bit\_or(skiers))}; setting a bit twice changes nothing, so it is idempotent; the check in \texttt{bench/0-integrity/with-active-skiers} matched the bitmap to \texttt{count(DISTINCT)}). Ceiling: skier IDs 1--100000; beyond that split the bitmap by range or use HyperLogLog.
+
+\subsection{Read-your-own-writes for the stats API}
+\texttt{GET /skiers/\{id\}/stats} reads PostgreSQL, so any server behind the ALB answers and the answer survives a consumer restart. \textbf{Tradeoff:} a swipe reaches the database after the queue, the writer's buffer (up to 100 ms) and the batch commit (persist lag p50 70 ms, p99 125 ms at 61K swipes/s). So a read right after a POST is stale: the load client's probe found the new swipe missing in \textbf{69/69} immediate reads (baseline), \textbf{110/111} (stress 1M) and \textbf{15,325/15,325} (endurance), i.e.\ 99.1--100\%. \textbf{Decision:} responses carry \texttt{asOf} (the skier's newest swipe in it), and a caller that needs its own write passes the \texttt{eventId} its POST returned, \texttt{?after=<eventId>}: the server looks that id up by primary key every 50 ms (releasing the connection between polls) for at most 1 s and says whether and how long it waited; the row and its aggregate updates commit in one transaction, so once the row is there the stats include it. Measured server wait: p50 100 ms (baseline), 53 and 100 ms (stress, two clients), 101 ms (endurance); p95 101--152 ms; p99 101--151 ms, except endurance, whose p99 was 1,005 ms. With the wait there were 0 misses in the baseline, 1 in 111 in the stress run and 253 of 15,325 (1.7\%) in endurance, where the wait gave up after 1 s while the DB lagged (persist lag up to 54 s in the final backlog; I did not break the misses down by time). \textbf{Rejected:} serving stats from the consumer's memory (fresh, but one node, lost on restart, not persisted data) and a timestamp as the token (different servers' clocks, different writers commit at different times: the \texttt{eventId} is exact). The cost of the choice is that default reads are $\sim$100 ms stale and a read-your-write costs $\ge$50 ms of polling plus a primary-key lookup per poll.
+
+\subsection{Connection pooling, rate limiting and caching}
+\textbf{Server (\texttt{server-v3}):} HikariCP, \texttt{DB\_POOL\_SIZE}=8 connections per server (2--3 servers: at most 24 of \texttt{max\_connections}=200), wait \texttt{DB\_WAIT\_MS}=1000, then 503. The pool is a \emph{bulkhead}: slow reads can hold at most 8 connections, never Tomcat's 200 request threads, and the swipe path (POST) does not touch PostgreSQL at all (it only publishes to RabbitMQ). \textbf{Consumer:} no pool: each of the 10 DB writers (one per resort) owns one long-lived dedicated connection, so a resort's batches are serialized and writers never contend for a connection; one more connection is opened lazily for the redelivery check. The database showed 35 connections throughout the 3-server runs (consistent with 10 + 3$\times$8 + 1 monitor; not broken down), 3.6 active on average and 13 at peak in endurance. \textbf{Rate limiting:} I did not implement per-client rate limiting; reads are bounded by the bulkhead (8 connections, 1 s wait) and the swipe path by the channel pool (64 channels per broker pool, 2 s borrow timeout). \textbf{Caching:} \texttt{/metrics} caches the analytics for 5 s per server (the heavy ones at 68M rows: top skiers 128 ms, resorts per skier 459 ms), \texttt{?fresh=1} bypasses it, and the live counters (\texttt{persistedSwipes}, first/last second) are read on every call because the client polls them to detect catch-up; \texttt{/stats} is never cached (read-your-writes).
+
+\subsection{Scaling, backup and recovery}
+\textbf{Scale up first} (week 9): the write path measured 142--203K swipes/s alone against at most $\sim$75K/s the clients and brokers could feed it. Then shard by resort (every table and writer is already keyed by resort, so resorts 1--5 and 6--10 on two databases need no schema change; Q1/Q3/Q4 would query both) and a streaming read replica for the stats API (it already tolerates $\sim$100 ms staleness). \textbf{Retention:} partition \texttt{swipes} by day, drop old partitions (aggregates are small). \textbf{Backup:} nightly \texttt{pg\_basebackup} plus WAL archiving to S3 (point-in-time recovery) or EBS snapshots; \emph{designed, not exercised here}. \textbf{Crash recovery:} \texttt{synchronous\_commit} stays on: a swipe is acked to RabbitMQ only after its batch commits, so Postgres replays its WAL and RabbitMQ redelivers the rest (deduplicated by \texttt{event\_id}). \textbf{Tested:} Postgres stopped for 20 s at $\sim$45K swipes/s and \texttt{kill -9} of the consumer, both with every swipe accounted for (Section~\ref{sec:resil}); the restarted consumer rebuilds its leaderboard from \texttt{skier\_day}.
+\endgroup
+\label{end-of-design}
+
+% ======================= PERFORMANCE REPORT =======================
+\clearpage
+\section{Performance Report}\small
+\textbf{Setup.} 9 EC2 hosts (the Learner Lab cap), all m8azn.large in us-west-2b: PostgreSQL, consumer-v3, 2 load clients ($2\times256$ threads unless noted), and either 2 RabbitMQ brokers + 3 Tomcat servers behind an ALB (first runs; resort $r$ on broker $(r-1)\bmod 2$) or, in the final layout, 3 brokers (resorts 1,4,7,10 / 2,5,8 / 3,6,9) + 2 servers (server-3 was converted to broker-3). Client latency is per HTTP POST; throughput is swipes that got a 201.
+
+\subsection{Write-path design}
+\begin{center}
+\begin{tikzpicture}[box/.style={draw, rounded corners, align=center, font=\scriptsize, inner sep=2pt, minimum height=0.55cm}, arrow/.style={-{Latex[length=1.6mm]}, thick}]
+  \node[box] (c) {Clients\\+ ALB};
+  \node[box, right=0.3cm of c] (s) {2--3 servers\\confirm};
+  \node[box, right=0.3cm of s] (q) {resort.1--10\\(2--3 brokers)};
+  \node[box, right=0.3cm of q] (cp) {10 consumers\\(1/resort)};
+  \node[box, right=0.3cm of cp] (w) {10 DB writers\\1000 / 100 ms};
+  \node[box, right=0.3cm of w] (db) {PostgreSQL};
+  \node[box, above=0.4cm of cp] (ag) {2 aggregators\\leaderboard};
+  \node[box, below=0.4cm of w] (dl) {DLQ skitrak.db.dead\\+ replayer};
+  \draw[arrow] (c)--(s); \draw[arrow] (s)--(q); \draw[arrow] (q)--(cp); \draw[arrow] (cp)--(w); \draw[arrow] (w)--(db);
+  \draw[arrow] (cp)--(ag);
+  \draw[arrow, dashed] (w) -- node[left, font=\tiny]{3 tries failed / breaker open} (dl);
+  \draw[arrow, dashed] (dl.east) -| node[pos=0.25, below, font=\tiny]{replay} (db.south);
+\end{tikzpicture}
+\end{center}\vspace{-4pt}
+\textbf{Write-behind:} a consumer thread hands each swipe to its resort's writer buffer and takes the next message; the writer commits a batch when it has \texttt{BATCH\_SIZE}=1000 swipes or 100 ms after the oldest arrived. \textbf{Three fixed pools:} message consumers (10, one per resort queue, in order), statistics aggregators (2, resort $r$ on thread $(r-1)\bmod2$), DB writers (10, one connection each). \textbf{Ack after commit:} a writer acks its channel (\texttt{multiple}) up to the batch's last delivery tag only after the commit (or after parking it in the DLQ), with \texttt{PREFETCH}=2000 so the next batch fills while one is written; a crash redelivers, and the \texttt{event\_id} primary key makes that harmless. \textbf{Failure path:} a failed batch is retried 3 times (100 ms, then 200 ms), then parked as one message in \texttt{skitrak.db.dead}; 5 failed tries in a row open the circuit breaker for 5 s (batches go straight to the DLQ), then one probe batch tries the database; a replayer thread writes the parked batches back once the breaker is closed.
+
+\subsection{Batch-size optimization}
+Method: WriteBench drives the consumer's real writer code with no RabbitMQ in front (\texttt{load-tests/bench/2a-*} at maximum rate, \texttt{2b-*} at the 47K swipes/s that Assignment 2's pipeline ingested), 10 writers, empty tables. The persist lag is commit time minus ingest time.
+\begin{center}\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+\textbf{At 47K swipes/s: batch / flush ms} & 100/100 & 500/500 & \textbf{1000/100} & 1000/1000 & 5000/1000\\
+\midrule
+Achieved (swipes/s) & 46,921 & 46,954 & 46,895 & 46,922 & 46,544\\
+Persist lag p50 / p95 / p99 (ms) & 19/32/226 & 81/131/149 & \textbf{63/109/146} & 156/253/265 & 664/1117/1174\\
+WAL bytes per swipe & 677 & 558 & 572 & 539 & 511\\
+DB disk busy, avg \% & 41.2 & 14.8 & 24.3 & 9.3 & 5.0\\
+\bottomrule
+\end{tabular}\\[4pt]
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+\textbf{At maximum rate: batch size (flush 100 ms)} & 100 & 500 & \textbf{1000} & 5000\\
+\midrule
+Throughput (swipes/s) & 111,982 & 180,023 & \textbf{186,837} & 203,371\\
+Persist lag p50 / p99 (ms) & 38/79 & 135/201 & 260/381 & 1168/1745\\
+WAL bytes per swipe & 673 & 553 & 532 & 509\\
+DB disk busy, avg \% & 86.7 & 37.8 & 28.8 & 19.5\\
+\bottomrule
+\end{tabular}\end{center}
+\pair{batch_max.png}{batch_lag.png}{WriteBench: maximum write rate per batch size (left, flush 100 ms) and persist lag p50/p99 per configuration at 47K swipes/s (right).}
+All five configs sustain 47K/s. Batch 100 is cheap in lag (p50 19 ms) but is 40\% slower at maximum rate (111,982 vs 186,837/s), costs 673 vs 532 WAL bytes per swipe and keeps the disk 87\% busy at maximum rate; 5000 gains only 9\% rate (203,371/s) for a 1.2 s p50 lag, which is also how stale the stats API would be. \textbf{1000 / 100 ms} sits at the knee: 187K/s of headroom (about 4$\times$ the target) and a 63 ms median lag, which matters because read-your-writes waits for it. Under a burst the batches grow to 1000 by themselves, and at 100 ms flush a lightly loaded writer still commits every 100 ms.
+
+\subsection{Baseline, stress, backlog drain, endurance}
+Final settings: 256 client threads per client (52 for endurance run 1, 40 for run 2), \texttt{BATCH\_SIZE} 1000, \texttt{FLUSH\_MS} 100, \texttt{PREFETCH} 2000, 2 aggregators, \texttt{TOP\_N} 20, ZGC, 3 GB heap. Throughput is summed over the two clients; ``main'' is the client's main phase after its 32-thread warmup. Every row: \textbf{0 failed swipes}, and the swipes persisted equal the swipes sent plus the stats/metrics probe swipes. Rates and lags are consumer-log values: ``written'' is swipes committed to PostgreSQL per second, averaged over the 5 s samples with a non-zero write rate (2, 4, 2 and 341 samples; so the short runs' averages include ramp-up and ramp-down samples and their peaks are the better number).
+
+\begin{center}\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}p{2.25in}rrrr@{}}
+\toprule
+ & \textbf{Baseline 500K} & \textbf{Stress 1M} & \textbf{Drain 1.5M} & \textbf{Endurance run 1 (2 brokers)}\\
+\midrule
+Swipes / client threads & $2\!\times\!250$K / 256 & $2\!\times\!500$K / 256 & $2\!\times\!750$K queued & $2\!\times\!50$M / 52 \\
+Throughput overall (main), swipes/s & 55,821 (64,175) & 64,079 (\textbf{69,624}) & -- & \textbf{60,777} (60,818) \\
+Consumer written to DB, swipes/s avg (peak) & 50,006 (61,579) & 50,005 (74,655) & 150,002 (\textbf{201,971}) & 58,660 (95,501) \\
+Failed swipes & 0 & 0 & 0 & 0 \\
+Queue depth peak (ready + unacked) & 4,478 & 5,742 & 1,500,030 & 1,911,162 \\
+Consumer lag accept$\to$applied, max & 26 ms & 63 ms & 37 s (queue age) & 54 s \\
+Persist lag p50 / p99 (avg of the same samples) & 67 / 122 ms & 71 / 127 ms & 28.7 / 32.2 s & 2.87 / 3.2 s \\
+Persist lag p99, worst 5 s sample & 129 ms & 134 ms & 35.9 s & 54.3 s \\
+DB caught up after last swipe (slower client) & 1.6 s & 1.8 s & -- & 70.8 s \\
+\bottomrule
+\end{tabular}\end{center}
+\textbf{Max throughput (headline):} \textbf{about 70.0K swipes/s main phase / 67.2K overall} (2$\times$1M swipes, 0 failed; Section~\ref{sec:tuning}), 69.6K (2 brokers) and 67.3K (3 brokers) in the 1M stress run, and \textbf{60.5K/s sustained for 28 minutes (100M swipes, 0 failures, 86\% of the maximum)} in endurance run 2 with the final settings. The database write path alone sustained 142K/s to 68M rows, and the drain wrote 1.5M queued swipes at a peak of 201,971 written/s (205,772 processed) in two 5 s samples: 201,971 / 70.0K $\approx$ \textbf{2.9$\times$ headroom} over the maximum main-phase rate. So \textbf{at this volume and with the final database settings, persistence is not the bottleneck}; endurance run 1 shows it was disk-bound at about 60M rows with the original volume and checkpoint settings. \textbf{Drain:} with the consumer stopped the two brokers held 749,404 and 750,626 ready swipes (peak), the consumer was started and emptied them in about 10 s; the persist lag in that row is the queue age, not a database delay.
+
+\textbf{Endurance run 1} (\texttt{runs/endurance-30m}, 2 brokers, aimed at 80\% of the stress main-phase maximum, measured at 87\%): client main phase 1,630 s and 1,656 s, 100,015,325 swipes persisted (100M + 15,325 probe swipes), 0 failed, HTTP retries 644 and 2,237 (clients 1 and 2), database 13.1 GB; ingest was flat at about 61K/s. \emph{What the database did:} up to minute 16 it ran at about 300 write IOPS and 40--60 MB/s; after that 3,200--4,650 write IOPS and 8--12K blocks/s of reads, with the buffer hit ratio falling from 100\% to 99.0\% (minimum 93.5\%), because the working set outgrew the 8 GB of RAM at about 60M rows. Checkpoints ran about 100\% of the time from minute 13 (WAL-triggered every 240--286 s by \texttt{max\_wal\_size} 16 GB) and their sync time grew from 0.1 s to 13.6, 27.0 and 38.7 s (\texttt{checkpoints.txt}); the disk sat at 85--98\% utilization from minute 18. A stall at 1,555 s became a backlog of 1.89M messages \emph{in the broker queues}, not in consumer memory (the writer buffer is capped at 10K and the consumer CPU fell to 14--47\%); the consumer fell to 15.9K/s in one sample, and the stop criterion I wrote before the run (consumer under 44.8K/s for 60 s) \emph{fired} at 06:53:59, after both clients had finished sending, so the backlog drained and nothing was lost; the DB caught up 70.8 s after the last swipe. The instance's EBS burst balance stayed at 99\% (\texttt{ebs\_burst\_balance.txt}), so the cap was the gp3 volume (3,000 IOPS / 125 MB/s), not the instance. \emph{Fixes, now applied:} the volume raised to 5,000 IOPS / 156 MB/s (the instance's EBS baseline, so nothing relies on burst credit), \texttt{max\_wal\_size} 40 GB and \texttt{checkpoint\_timeout} 30 min.
+
+\textbf{Endurance run 2} (\texttt{runs/final-3b-endurance-30m}, 3 brokers, 2 servers, $2\times40$ threads, with the volume and WAL fixes; the 40-thread calibration run measured 56.6K/s = 81\% of the maximum, the full run measured 86\%, so ``about 80--86\%''): client main phases 1,633 s and 1,672 s (about 28 min), 30,596 + 29,890 = \textbf{60.5K swipes/s}, 100,016,350 swipes persisted (2$\times$50M + 16,350 probe swipes), \textbf{0 failed, 0 HTTP retries} on both clients. The consumer's write rate tracked ingest for the whole run (58--61K/s in every 2-minute sample), persist lag p99 stayed 120--230 ms except one 1.9 s blip (buffer peak 10K at that blip), queues stayed short (average depth 1.9K / 1.4K / 1.4K on brokers 1 / 2 / 3, transient peaks 37.9K / 24.0K / 24.1K, 0 dead letters; broker 1 with 4 resorts carries 23.8K publishes/s against 17.9K on each of the others), and EBSByteBalance\% and EBSIOBalance\% stayed at 99\% in every 5-minute period: the run never used burst credit, it ran on the instance's sustainable baseline. The same 100M-row, 30-minute load that drifted in run 1 (70.8 s catch-up, 1.89M backlog) ran flat. \emph{Catch-up:} the database caught up 0.24 s after the last client finished. Client 1 reports 39.9 s because it counts from its own last swipe, while client 2 was still sending for about 38 s more; that is not a backlog.
+\begin{center}\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lr@{}}
+\toprule
+Throughput overall (main), swipes/s; persisted; failed & 60,448 (60,486); 100,016,350; 0 \\
+Queue depth avg (peak), brokers 1 / 2 / 3 & 1.9K (37.9K) / 1.4K (24.0K) / 1.4K (24.1K) \\
+POST mean / p99 ms, clients 1 / 2 (1 ms buckets) & 1.31 / 7 and 1.34 / 8 \\
+Persist lag p50 / p99, avg of 5 s samples (max p99) & 78 ms / 161 ms (1.9 s) \\
+Broker CPU avg (peak), brokers 1 / 2 / 3 & 89 (93) / 79 (83) / 80 (84) \\
+Servers 1 / 2; consumer; PostgreSQL CPU avg (peak) & 47 (56) / 48 (55); 50 (60); 42 (53) \\
+DB rows inserted/s avg; WAL MB/s avg; disk write MB/s avg; disk busy \% avg (peak) & 60.2K; 29.2; 82; 42.7 (100.7, during checkpoint writes) \\
+Buffer hit ratio avg; lock wait; DB size; \texttt{active\_skiers} with TOAST & 99.71\%; 18 backend-s; 13.1 GB; 16 MB (peak 29 MB) \\
+Immediate stats read missed the swipe & 8,126 / 8,141 (99.8\%) and 8,199 / 8,209 (99.9\%) \\
+With \texttt{?after=}: still missing after 1 s; wait p50 / p95 / p99 & 5 and 6; 100/151/161 and 100/151/201 ms \\
+\bottomrule
+\end{tabular}\end{center}
+\pair{endurance2_db.png}{endurance_db.png}{Database during endurance run 2 (left, new volume and WAL settings) and run 1 (right).}
+\pair{queue_endurance2.png}{ingest_endurance2.png}{Endurance run 2: queue depth on the 3 brokers (left) and ingest rate vs. the consumer's write rate (right).}
+
+\pair{queue_stress.png}{queue_endurance.png}{Queue depth (ready + unacked) on both brokers: stress 1M (left, 0.5 min) and endurance (right); the endurance spikes are the checkpoint stalls and the final backlog.}
+\tall{endurance_db.png}{endurance_throughput.png}{db_connections.png}{Endurance. Left: database rows inserted/s (all tables), WAL MB/s, disk busy \%, buffer hit \%. Right: accepted and persisted rate (broker publish and ack rates, summed over the 2 brokers; the client's per-second CSV was not collected for this run) and DB connections.}
+
+\subsection{Throughput tuning: what we tried}\label{sec:tuning}
+All rows 2 clients, 0 failed swipes; throughput summed over the clients; broker CPU is the average of samples above 15\% (peak) per broker; client latency is the range over the two clients.
+\begin{center}\footnotesize\setlength{\tabcolsep}{3pt}
+\resizebox{\textwidth}{!}{\begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.3in}rrrr>{\raggedright\arraybackslash}p{1.5in}@{}}
+\toprule
+\textbf{Run} (\texttt{runs/...}) & \textbf{Main/s} & \textbf{Overall/s} & \textbf{POST p50 / p99 ms} & \textbf{Broker CPU \%} & \textbf{Outcome}\\
+\midrule
+2 brokers, 3 servers, 2$\times$1M (\texttt{apples-2x1m-ack-after-commit}) & 69,976 & 67,450 & 6.8--7.3 / 13.4--14.1 & 79--80 (95--96) & baseline\\
+\texttt{FLUSH\_MS} 20 instead of 100 (\texttt{tune-flush20-2x1m}) & 70,305 & 67,197 & 7.0--7.2 / 14.1--14.8 & 76--78 (93--94) & no gain: stays 100\\
+3 brokers, 2 servers, 2$\times$1M (\texttt{final-3b-2x1m}) & 70,036 & 67,165 & 6.8--7.5 / 16.6--17.4 & 62--73 (75--89) & kept\\
+3 brokers, stress 1M (\texttt{final-3b-stress-1m}) & 67,339 & 62,303 & 6.8--7.5 / 17.9--18.4 & 56--66 (75--87) & (2 brokers: 69,624)\\
+3 brokers, baseline 500K (\texttt{final-3b-baseline-500k}) & 65,412 & 56,139 & 7.1 / 16.4--18.7 & 58--68 (62--85) & (2 brokers: 64,175)\\
+3 brokers, 384 client threads (\texttt{tune-3b-384t-2x1m}) & 66,412 & 63,917 & 9.5--10.5 / 22.4--24.3 & 63--73 (74--85) & worse: requests queue at the servers\\
+3 brokers, 384 threads, channel pool 200, Tomcat 400 threads (\texttt{tune-3b-pool200-384t-2x1m}) & 64,772 & 61,987 & 10.2--11.5 / 28.4--28.9 & 68--79 (77--88) & worse: reverted to 64 / 200\\
+\bottomrule
+\end{tabular}}\end{center}
+\pair{tuning.png}{batch_max.png}{Main-phase throughput of the 2$\times$1M tuning runs (left, thousand swipes/s) and WriteBench maximum rate by batch size (right).}
+\textbf{Conclusions.} (1) On 9 .large instances the pipeline tops out at about \textbf{70K swipes/s main phase (about 67K overall)} with either broker layout. (2) The third broker (server-3 converted, same 9-instance cap) cut broker CPU from 93--99\% to 74--89\% (peak) but did not raise throughput: broker-1, which has 4 resorts, is the hot shard (85--89\%), and each broker spends more CPU per swipe at lower load. Leaderboard broadcasts are only 0.24\% of swipes (4,842 per 2M), so the backplane is not the cause. (3) More client threads and bigger pools only add queueing. (4) The consumer$\to$DB path drained 201,971 written/s (\texttt{drain-1.5m}), 2.9$\times$ the 70.0K/s maximum, so at this volume and with the final DB settings persistence is not the bottleneck. (5) For comparison, my Assignment 2 two-broker measurement (A2 report, no database, 4 servers) reached about 83K/s main phase. Assignment 3 spends about 15\% more broker CPU per swipe there (by my analysis, likely from holding messages unacked until the DB commit), and the 9-instance cap means a DB host replaces a server.
+
+\subsection{Resilience tests}\label{sec:resil}
+Both ran with one client (128 threads, 2.5M swipes, one server) at about 44K swipes/s, 0 failed swipes, 0 client retries each.
+
+\textbf{Test 1: Postgres outage.} \emph{Premise:} stop Postgres for 20 s at about 330K swipes written; the breaker should open, batches should be parked in the DLQ and replayed, and nothing should be lost or counted twice. \emph{Failure} (\texttt{resilience-a-db-outage}): the outage itself behaved (breaker OPEN, 1,165,044 swipes parked, ingest unaffected), but during the replay four batches failed with \texttt{ERROR: deadlock detected} on \texttt{skier\_day}: the replayer and a live writer upserted the same aggregate rows in different orders; the retries rescued every batch (2,500,154 persisted = sent + 154 probes) but consumer lag spiked to 945 ms and 2,042 ms and persist lag p99 to 1,996 ms. \emph{Fix:} every aggregate upsert now locks its rows in key order (\texttt{ORDER BY} in \texttt{DbWriter.sql()}), so two transactions can wait on each other but never in a circle. \emph{Re-run} (\texttt{resilience-a2-db-outage-fixed}): 0 deadlocks, the only failures are the 13 outage-time ones, 1,164,862 swipes parked and all replayed, 2,500,159 persisted (= sent + 159 probes), persist lag p99 stayed 117--134 ms outside the outage, and the database caught up 8.8 s after the last accepted swipe (13.3 s before the fix).
+
+\textbf{Test 2: consumer \texttt{kill -9}.} \emph{Premise:} kill the consumer JVM at about 545K swipes written; systemd restarts it after 5 s, RabbitMQ redelivers the unacked swipes, the database drops the ones it already has, and the leaderboard (reloaded from \texttt{skier\_day}) must count each swipe exactly once. \emph{Failure} (\texttt{resilience-b-consumer-kill}): the redelivery check ``is this swipe already in the database?'' ran on the aggregator thread, by which time the restarted process's own writer had sometimes already written the swipe; those swipes were taken for ``persisted by the earlier run'' and skipped: \textbf{6,556 redeliveries wrongly skipped}. The database itself was right (2,500,244 persisted = sent + 244 probes), but comparing the consumer's live leaderboard totals (\texttt{/health}) with SQL on \texttt{skier\_day} showed the leaderboard \textbf{1,470,193 vertical and 533 skier-days below the database}. \emph{Fix:} the check runs on the consumer thread when the message arrives, before this process's writer has seen it, so ``in the database'' can only mean an earlier run wrote it. \emph{Re-run} (\texttt{resilience-b2-consumer-kill-fixed}): the same comparison gave \textbf{equal totals, 559,835,084 vertical and 918,110 skier-days}; 2,419 persisted redeliveries were correctly skipped (written count minus processed count, 1,890,615 $-$ 1,888,196), the warm start loaded 457,755 skier-days in 310 ms, backlog peak 163,597 messages drained, 2,500,246 persisted (= sent + 246 probes), DB caught up 1.2 s after the last swipe. (The leaderboard-versus-SQL totals come from my verification during testing, not from a file in \texttt{runs/}.)
+
+\subsection{Review fixes and error handling}
+A code review after the first runs led to these fixes in \texttt{consumer-v3}, \texttt{server-v3} and \texttt{client}:
+\begin{itemize}
+  \item A replay of a parked batch from an earlier run now looks up which swipes are already in the DB, so it does not double-count them in memory; the shutdown hook stops the replayer before the aggregators.
+  \item A poison parked batch (unreadable, or failing 5 replays while the DB is up) goes to \texttt{skitrak.db.bad} instead of blocking \texttt{skitrak.db.dead}; a failure that trips the breaker does not count as a try.
+  \item The redelivery PK-lookup connection has 5 s connect and 10 s socket timeouts and backs off for 5 s after a failure.
+  \item The writer's socket timeout went from 60 s to 10 s, so a hung DB trips the breaker quickly.
+  \item A \texttt{failure()} call while the breaker is OPEN no longer extends the open period.
+  \item The \texttt{/metrics} cache recomputes once under a lock (no stampede); the server's DB pool sets \texttt{statement\_timeout} 5 s.
+  \item The read-your-writes probe now decides from \texttt{totalRuns} before vs.\ after the POST and from the ``persisted'' flag.
+\end{itemize}
+
+\subsection{Latency percentiles}
+Client-measured POST latency (ms), per client; push latency is consumer $\to$ WebSocket subscriber.
+
+\begin{center}\footnotesize\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{\begin{tabular}{@{}lrrrr@{}}
+\toprule
+ & \textbf{Baseline 500K} & \textbf{Stress 1M} & \textbf{Endurance run 1 (52 thr.)} & \textbf{Endurance run 2 (40 thr.)}\\
+\midrule
+POST p50 (ms) & 7.32 / 6.80 & 6.91 / 6.62 & 1 / 1 (1 ms buckets) & 1 / 1 \\
+POST p95 (ms) & 11.98 / 11.38 & 11.46 / 11.08 & 2 / 2 & 2 / 2 \\
+POST mean (ms) & 7.29 / 6.87 & 7.08 / 6.81 & 1.69 / 1.71 & 1.31 / 1.34 \\
+POST p99 (ms) & 16.50 / 16.44 & 14.89 / 14.24 & 3 / 3 & 7 / 8 \\
+POST max (ms) & 221 / 143 & 226 / 235 & 228 / 229 & 227 / 222 \\
+Push latency p50 / p95 / p99 (ms) & 1/4/30 and 1/9/37 & 1/4/13 and 1/9/56 & 1/2/3 and 1/2/3 & 1/1/3 and 1/1/3 \\
+Persist lag (commit $-$ ingest) p50 / p95 / p99 & 67 / 113 / 122 ms & 72 / 120 / 129 ms & 70 / 116 / 125 ms (sample at 06:42:51) & 78 / -- / 161 ms (averages) \\
+\bottomrule
+\end{tabular}}\end{center}
+Endurance latency (client histograms, 1 ms buckets, so percentiles are whole milliseconds) is low because it used 52 or 40 threads per client; at a fixed ceiling latency grows with the threads in flight: the calibration runs measured a POST median of 2.07 ms (2$\times$76 threads, 65.1K/s main phase) and 2.59 ms (2$\times$96, 67.1K/s) against 6.9 ms with 256 threads (69.6K/s). 
+
+\subsection{Resource utilization and database metrics}
+CPU is host-level (\texttt{host\_stats.sh}, 5 s samples; steal 0\% everywhere); averages cover samples above 15\% CPU of the endurance run (run 1 columns 2--5, run 2 in the last column), peaks are the maximum; memory is peak used of 8 GB (run 1). The consumer's own process line (\texttt{cpu=}, \% of one core): 93\% average, of which consumers 19\%, aggregators 12\%, DB writers 9\% and ``other'' (GC, JIT, RabbitMQ I/O) 52\%.
+
+\begin{center}\footnotesize\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+\textbf{Host (endurance run 1, 61K swipes/s)} & \textbf{CPU avg \%} & \textbf{CPU peak \%} & \textbf{Memory peak MB} & \textbf{Stress 1M CPU peak \%} & \textbf{Run 2 (3 brokers) CPU avg (peak)}\\
+\midrule
+RabbitMQ broker 1 / 2 & 98 / 98 & 100 / 100 & 430 / 421 & 98 / 99 & 89 (93) / 79 (83) / 80 (84) \\
+Ingest servers 1--3 & 33--35 & 40--42 & 484--513 & 48--59 & 47 (56) / 48 (55) \\
+Load clients 1 / 2 & 62 / 61 & 85 / 85 & 548 / 521 & 94 / 93 & 60 (81) / 59 (84) \\
+Consumer & 48 & 73 & 442 & 52 & 50 (60) \\
+PostgreSQL & 42 & 68 & 353 & 42 & 42 (53) \\
+\bottomrule
+\end{tabular}}\end{center}
+\pair{consumer_cpu.png}{memory.png}{Endurance: consumer CPU by pool (consumer log, 5 s samples) and memory used per host (\texttt{free -m}).}
+\textbf{Memory is bounded:} in endurance run 2 (start of run $\to$ 70--90\% of the run, max) the consumer went 323 $\to$ 393 (max 417) MB, the database 224 $\to$ 292 (max 311) MB, the clients 373 $\to$ 498 (max 557) and 369 $\to$ 469 (max 526) MB, servers 410--431 $\to$ 484--506 (max 528); run 1 was similar (consumer max 442, database 353 MB). PostgreSQL's page cache is not counted as ``used''. The growth is the JVMs warming up and the database's working set, and it levels off; the consumer process stays under 450 MB used on its host although its heap limit is 3 GB. \textbf{Database metrics} (\texttt{db\_monitor.py}, 1 s samples; the other runs are in their \texttt{db\_monitor.txt}):
+\begin{center}\footnotesize\setlength{\tabcolsep}{4pt}
+\resizebox{\textwidth}{!}{\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+ & \textbf{Baseline 500K} & \textbf{Stress 1M} & \textbf{Drain 1.5M} & \textbf{Endurance run 1} & \textbf{Endurance run 2}\\
+\midrule
+Queries/s avg (peak) & 136 (169) & 130 (170) & 135 (184) & 158 (196) & 186 (201) \\
+Transactions/s avg (peak) & 149 (182) & 136 (184) & 149 (212) & 164 (226) & 189 (246) \\
+Rows inserted/s, all tables, avg (peak) & 98,889 (124,351) & 95,740 (131,257) & 218,137 (341,472) & 60,328 (139,551) & 60,989 (114,872) \\
+Connections (all) / active avg (peak) & 35 / 1.0 (2) & 35 / 1.2 (4) & 35 / 7.2 (11) & 35 / 3.6 (13) (one 25 sample) & 27 / 2.6 (12) \\
+Lock wait time, backend-seconds (total) & 0 & 0 & 22 & 64 & 18 \\
+Buffer cache hit ratio, avg (min) \% & 100 (100) & 100 (100) & 100 (100) & 99.7 (93.5) & 99.7 (58.1, one second) \\
+WAL MB/s avg (peak) & 31 (40) & 32 (44) & 76 (113) & 31 (185) & 30 (172) \\
+Disk writes: IOPS avg (peak) / MB/s avg (peak) & 186 (267) / 31 (55) & 184 (365) / 33 (66) & 364 (644) / 81 (144) & 1,653 (8,614) / 71 (246) & 2,218 (12,594) / 83 (307) \\
+Disk busy \% avg (peak) & 18 (24) & 18 (29) & 22 (39) & 54 (100) & 43 (101) \\
+\bottomrule
+\end{tabular}}\end{center}
+(Averages cover seconds with more than 5,000 rows inserted/s; peaks cover the whole run. Connections are constant because writers and Hikari pools are fixed-size, Section~2.4: 35 with 3 servers (10 writers + 3$\times$8 + 1 monitor); with 2 servers (run 2) 27, with two 17 samples in the run.) Write-behind is why a few hundred statements per second carry 61K swipes/s: a batch is one statement.
+
+\subsection{Bottleneck analysis and tradeoffs}
+\begin{itemize}
+  \item \textbf{RabbitMQ is the throughput ceiling, shared across layouts.} Two brokers ran at 98--100\% CPU in endurance and 93--99\% in the stress runs; with three brokers CPU fell to 62--73\% average (75--89\% peak) and throughput stayed at about 70K/s main phase, so adding broker CPU alone does not move it (Section~\ref{sec:tuning}): broker-1 (4 resorts) is the hot shard, and client threads and pools only add queueing. Servers (33--35\% in endurance run 1), consumer host (48\%), database host (42\%) and clients (62\%) had headroom.
+  \item \textbf{The consumer is the next one:} its process uses 93\% of one core on average, over half of it in GC/JIT/RabbitMQ I/O. A3 holds messages unacked until the DB commit and spends about 15\% more broker CPU per swipe than A2 did (by my analysis; not isolated by an experiment).
+  \item \textbf{The database only becomes the limit when it is large and its settings are wrong for the volume} (run 2 on the fixed settings ran flat): 42\% CPU, then disk-bound at about 60M rows in endurance run 1 (gp3 volume at its 3,000 IOPS, checkpoints continuous). Tradeoffs: no \texttt{skier\_lift} table, HOT updates, BRIN, a bitmap rollup instead of a 2.7 GB index; \texttt{synchronous\_commit} \emph{on}; WAL \texttt{lz4}; \texttt{max\_wal\_size} 40 GB with \texttt{checkpoint\_timeout} 30 min (longer crash recovery for fewer checkpoint stalls). Not done: partitioning, a replica.
+  \item \textbf{Staleness is the price of write-behind:} 70 ms median, 125 ms p99 under load, tens of seconds once the system is backlogged (the stats API's \texttt{?after=} wait then times out at 1 s).
+\end{itemize}
+
+% ======================= CONFIGURATION =======================
+\Needspace{3.2in}
+\section{Configuration}
+Values in effect for the final runs (stress, endurance run 2); earlier runs used the ``was'' values noted in the table. Secrets are placeholders in the repository.
+\begin{center}\footnotesize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}p{1.0in}p{3.55in}p{1.95in}@{}}
+\toprule
+\textbf{Area} & \textbf{Setting} & \textbf{File}\\
+\midrule
+PostgreSQL memory & \texttt{shared\_buffers} 2GB, \texttt{effective\_cache\_size} 6GB, \texttt{work\_mem} 32MB, \texttt{maintenance\_work\_mem} 512MB, \texttt{max\_connections} 200 & \texttt{database/skitrak.conf}\\
+PostgreSQL write path & \texttt{synchronous\_commit} on, \texttt{wal\_buffers} 64MB, \texttt{wal\_compression} lz4, \texttt{max\_wal\_size} 40GB (was 16GB), \texttt{min\_wal\_size} 2GB, \texttt{checkpoint\_timeout} 30min (was 15min); gp3 volume 5000 IOPS / 156 MB/s, \texttt{checkpoint\_completion\_target} 0.9, \texttt{random\_page\_cost} 1.1, autovacuum naptime 10 s, cost limit 2000 & \texttt{database/skitrak.conf}\\
+Table settings & \texttt{skier\_day} fillfactor 80; \texttt{swipes} vacuum every 1M inserts; \texttt{active\_skiers} vacuum threshold 100 & \texttt{database/schema.sql}\\
+Consumer thread pools & message consumers 10 (one per resort queue), aggregators \texttt{AGGREGATOR\_THREADS}=2, DB writers 10 (one connection each) & \texttt{deployment/consumer.env}, \texttt{consumer-v3/.../ConsumerApp.java}\\
+Batching & \texttt{BATCH\_SIZE}=1000, \texttt{FLUSH\_MS}=100, \texttt{PREFETCH}=2000 (2$\times$ batch), \texttt{TOP\_N}=20 & \texttt{deployment/consumer.env}\\
+Retry and breaker & \texttt{RETRY\_ATTEMPTS}=3, \texttt{RETRY\_BASE\_MS}=100 (then 200), \texttt{BREAKER\_FAILURES}=5, \texttt{BREAKER\_OPEN\_MS}=5000, half-open probe by one writer; writer socket timeout 10 s & \texttt{deployment/consumer.env}, \texttt{CircuitBreaker.java}\\
+Consumer JVM & \texttt{-Xms3g -Xmx3g -XX:+UseZGC}; systemd service with restart & \texttt{deployment/consumer.env}\\
+Server pools & \texttt{CHANNEL\_POOL\_SIZE}=64 per broker pool (confirm mode, 2 s borrow timeout), Hikari \texttt{DB\_POOL\_SIZE}=8 (\texttt{statement\_timeout} 5 s), \texttt{RABBIT\_HOSTS} = 3 brokers, Tomcat 200 threads (default), \texttt{DB\_WAIT\_MS}=1000, \texttt{READ\_YOUR\_WRITES\_WAIT\_MS}=1000, \texttt{/metrics} cache 5 s & \texttt{deployment/setenv.sh}, \texttt{server-v3/.../MetricsServlet.java}\\
+Load & ALB, HTTP :80 to :8080, sticky sessions, idle timeout 120 s; client \texttt{java -XX:+UseParallelGC -jar client.jar}, 256 threads (52 endurance run 1, 40 run 2) & \texttt{deployment/}, \texttt{load-tests/pipeline.sh}\\
+\bottomrule
+\end{tabular}\end{center}
+
+
+\Needspace{3in}
+\section{Metrics API Result}
+The load client calls \texttt{GET /metrics} on the ALB after each run, once the persisted count has stopped growing, and logs the JSON. Excerpt from \texttt{runs/stress-1m/client1.txt} (verbatim, ``...'' marks omitted lines; the full output has Q1--Q4 and all analytics). In this run the database had caught up 0.675 s after the last accepted swipe and \texttt{persistedSwipes} equals the 1,000,000 swipes sent plus 111 probe swipes; Q4 counts 99,996 distinct skiers.
+{\scriptsize\begin{verbatim}
+Database caught up about 0.675 s after the last swipe was accepted (polled every second); persisted swipes: 1000111
+{
+  "server": "ip-172-31-27-20.us-west-2.compute.internal",
+  "live": {
+    "persistedSwipes": 1000111,
+    "firstSecond": "2026-11-20T06:18:59Z",
+    "lastSecond": "2026-11-20T06:19:15Z"
+  },
+  "computedAt": "2026-11-20T06:19:18.150399Z",
+  ...
+    "q2ResortLeaderboardTop100": {
+      "ms": 6.53,
+      "result": [
+    ...
+  "analytics": {
+    "swipesPerSecond": {
+      "ms": 0.32,
+      "result": {
+        "peak": 76471,
+        "avg": 58830,
+        "seconds": 17
+      }
+    },
+  ...
+\end{verbatim}}
+\begin{center}
+\screenshot[3.2in]{metrics-log.png}{0.85\textwidth}{the client's logged /metrics output for the stress-1m run}
+\captionof{figure}{The client's \texttt{/metrics} log from the 1M stress run.}
+\end{center}
+\end{document}

@@ -1,0 +1,5 @@
+run final-3b-endurance-30m: 2 client(s) x 40 threads x 50000000 swipes -> http://internal-cs6650-a3-alb-413422295.us-west-2.elb.amazonaws.com/skitrak
+target: about 80% of the measured max (2x1M main phase 70.0K/s -> 56K/s); 2 x 40 threads measured 56.6K/s (calibrate-3b-2x40t)
+topology: 3 brokers (resorts 1,4,7,10 / 2,5,8 / 3,6,9), 2 servers behind the internal ALB, 1 consumer, Postgres
+DB changes since endurance-30m: gp3 volume 5000 IOPS / 156 MB/s (the instance's EBS baseline, so no burst credit is needed), max_wal_size 40GB, checkpoint_timeout 30min
+stop criteria (decided before the run): any resort queue's ready count growing for more than 2 minutes in a row, throughput more than 20% under target (< 45K/s) for more than 1 minute, or less than 20 GB free disk on the DB host

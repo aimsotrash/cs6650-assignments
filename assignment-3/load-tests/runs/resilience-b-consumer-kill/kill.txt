@@ -1,0 +1,1 @@
+consumer JVM killed with kill -9 once it had written 544665 swipes; systemd restarted it (RestartSec=5)

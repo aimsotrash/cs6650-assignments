@@ -1,0 +1,22 @@
+WriteBench: writers=10 batch=1000 flush=100ms rate=max total=5000000 skiers=100000 dupRate=0.0 skierLift=false day=1
+04:23:24 written=556000 rate=111200/s buffered=40000 batch p50/p95/p99/max=53/187/214/242ms persistLag p50/p95/p99/max=476/554/677/751ms dbFailures=0
+04:23:29 written=1090000 rate=106800/s buffered=40000 batch p50/p95/p99/max=58/192/345/363ms persistLag p50/p95/p99/max=493/791/831/1032ms dbFailures=0
+04:23:34 written=1635000 rate=109000/s buffered=40000 batch p50/p95/p99/max=59/183/201/232ms persistLag p50/p95/p99/max=478/546/668/773ms dbFailures=0
+04:23:39 written=2202000 rate=113400/s buffered=40000 batch p50/p95/p99/max=55/179/196/223ms persistLag p50/p95/p99/max=469/533/572/766ms dbFailures=0
+04:23:44 written=2637000 rate=87000/s buffered=40000 batch p50/p95/p99/max=59/201/945/975ms persistLag p50/p95/p99/max=485/1363/1427/1626ms dbFailures=0
+04:23:49 written=2875000 rate=47600/s buffered=40000 batch p50/p95/p99/max=163/504/560/597ms persistLag p50/p95/p99/max=1168/1347/1415/1691ms dbFailures=0
+04:23:54 written=3365000 rate=98000/s buffered=40000 batch p50/p95/p99/max=59/282/397/403ms persistLag p50/p95/p99/max=488/780/848/1081ms dbFailures=0
+04:23:59 written=3881000 rate=103200/s buffered=40000 batch p50/p95/p99/max=59/258/406/460ms persistLag p50/p95/p99/max=471/718/752/964ms dbFailures=0
+04:24:04 written=4387000 rate=101200/s buffered=40000 batch p50/p95/p99/max=65/204/451/456ms persistLag p50/p95/p99/max=479/779/833/1018ms dbFailures=0
+04:24:09 written=4877000 rate=98000/s buffered=39000 batch p50/p95/p99/max=64/274/363/384ms persistLag p50/p95/p99/max=480/834/1048/1219ms dbFailures=0
+===== WriteBench =====
+Swipes sent: 5000000 (0 duplicates), new rows: 5000000 (expected 5000000)
+Time: 51.1 s, throughput: 97,796 swipes/s
+Batches: 5000, write time per batch p50/p95/p99/max: 60/206/424/975 ms, failed tries: 0
+Persist lag (commit - created) p50/p95/p99/max: 481/921/1329/1691 ms
+WAL: 2,744 MB, 575 bytes per swipe, 4 full-page images
+Check swipes rows: +5000000 (expected +5000000)
+Check skier_day runs: +5000000 (expected +5000000)
+Check skier_lift runs: +0 (expected +0)
+Check swipes_per_second: +5000000 (expected +5000000)
+CHECK PASSED

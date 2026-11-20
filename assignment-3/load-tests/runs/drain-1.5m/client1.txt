@@ -1,0 +1,117 @@
+===== Ingest =====
+Server: http://internal-cs6650-a3-alb-413422295.us-west-2.elb.amazonaws.com/skitrak
+Successful swipes: 750000
+Failed swipes: 0
+Warmup (32 threads x 1000): 1971 ms, 16235 swipes/s
+Main phase (256 threads): 19899 ms, 36082 swipes/s
+Total run time: 21870 ms
+Overall throughput: 34293 swipes/s
+HTTP: 1 shared HttpClient (keep-alive), up to 256 connections open at once, 0 reopened after the server closed them (Connection: close), 0 retries
+Client CPU (main phase): 73% busy on 2 cores, 40 us of CPU per swipe -> limit at 100% CPU about 49,517 swipes/s
+===== Ingest latency (ms) =====
+Requests: 750000
+Mean: 6.726
+Median: 6.712
+p95: 10.475
+p99: 13.801
+Min: 0.392
+Max: 1018.857
+===== Throughput per resort =====
+Resort 1: 75049 swipes, 3431 swipes/s
+Resort 2: 75112 swipes, 3434 swipes/s
+Resort 3: 74729 swipes, 3416 swipes/s
+Resort 4: 75520 swipes, 3453 swipes/s
+Resort 5: 74740 swipes, 3417 swipes/s
+Resort 6: 75242 swipes, 3440 swipes/s
+Resort 7: 74935 swipes, 3426 swipes/s
+Resort 8: 74940 swipes, 3426 swipes/s
+Resort 9: 74801 swipes, 3420 swipes/s
+Resort 10: 74932 swipes, 3426 swipes/s
+===== Leaderboard =====
+Resort 1: 0 updates, connect time 90 ms
+Resort 2: 0 updates, connect time 3 ms
+Resort 3: 0 updates, connect time 6 ms
+Resort 4: 0 updates, connect time 3 ms
+Resort 5: 0 updates, connect time 6 ms
+Resort 6: 0 updates, connect time 3 ms
+Resort 7: 0 updates, connect time 3 ms
+Resort 8: 0 updates, connect time 3 ms
+Resort 9: 0 updates, connect time 4 ms
+Resort 10: 0 updates, connect time 4 ms
+Total leaderboard updates delivered: 0
+WebSocket connections: 10 (reconnections: 0)
+Average WebSocket connect time: 12 ms
+===== Read your own writes (probe during the main phase) =====
+Probes: 18, stats read right after the POST missed the swipe: 18 (100.0%)
+With ?after=<eventId>: missing after the wait: 18
+===== Metrics API (http://internal-cs6650-a3-alb-413422295.us-west-2.elb.amazonaws.com/skitrak/metrics) =====
+Database caught up about 1.049 s after the last swipe was accepted (polled every second); persisted swipes: 0
+{
+  "server": "ip-172-31-27-20.us-west-2.compute.internal",
+  "live": {
+    "persistedSwipes": 0
+  },
+  "computedAt": "2026-11-20T06:20:38.486235Z",
+  "coreQueries": {
+    "q1SkierStats": {
+      "ms": 0.65,
+      "result": {
+        "skierID": 1,
+        "totalRuns": 0,
+        "totalVertical": 0,
+        "days": [],
+        "resortsVisited": []
+      }
+    },
+    "q2ResortLeaderboardTop100": {
+      "ms": 0.06,
+      "result": [],
+      "resortID": 1,
+      "dayID": 1,
+      "rows": 0
+    },
+    "q3ResortsVisited": {
+      "ms": 0.07,
+      "result": []
+    },
+    "q4ActiveSkiers": {}
+  },
+  "analytics": {
+    "swipesPerSecond": {
+      "ms": 0.31,
+      "result": {
+        "seconds": 0
+      }
+    },
+    "swipesPerMinute": {
+      "ms": 0.06,
+      "result": []
+    },
+    "mostActiveSkiers": {
+      "ms": 0.07,
+      "result": []
+    },
+    "mostActiveResorts": {
+      "ms": 0.07,
+      "result": []
+    },
+    "participation": {
+      "skiersByResortDaysVisited": {
+        "ms": 0.07,
+        "result": []
+      },
+      "skiersByRuns": {
+        "ms": 0.07,
+        "result": []
+      }
+    }
+  },
+  "readYourWrites": {
+    "requests": 2522,
+    "hadToWait": 1888,
+    "gaveUp": 28,
+    "avgWaitMs": 72,
+    "maxWaitMs": 1046
+  }
+}
+Files: out/swipe_latencies.csv, out/throughput.csv, out/throughput.png, out/metrics.json

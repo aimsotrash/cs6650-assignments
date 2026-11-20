@@ -1,0 +1,1 @@
+outage: postgres stopped 20 s once the consumer had written 329720 swipes

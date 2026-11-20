@@ -1,0 +1,12 @@
+WriteBench: writers=10 batch=1000 flush=100ms rate=max total=200000 skiers=100 dupRate=0.05 skierLift=false day=1
+===== WriteBench =====
+Swipes sent: 200000 (9921 duplicates), new rows: 190079 (expected 190079)
+Time: 0.5 s, throughput: 382,656 swipes/s
+Batches: 200, write time per batch p50/p95/p99/max: 20/47/81/90 ms, failed tries: 0
+Persist lag (commit - created) p50/p95/p99/max: 112/157/182/207 ms
+WAL: 59 MB, 314 bytes per swipe, 0 full-page images
+Check swipes rows: +190079 (expected +190079)
+Check skier_day runs: +190079 (expected +190079)
+Check skier_lift runs: +0 (expected +0)
+Check swipes_per_second: +190079 (expected +190079)
+CHECK PASSED

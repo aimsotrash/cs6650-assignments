@@ -1,0 +1,15 @@
+# systemd unit for Tomcat 9 on the ingest servers: /etc/systemd/system/tomcat.service
+[Unit]
+Description=Tomcat 9 (SkiTrak ingest server, server-v3)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=forking
+User=ec2-user
+ExecStart=/opt/tomcat9/bin/startup.sh
+ExecStop=/opt/tomcat9/bin/shutdown.sh
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

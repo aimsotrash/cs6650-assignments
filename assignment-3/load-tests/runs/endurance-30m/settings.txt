@@ -1,0 +1,8 @@
+run endurance-30m: 2 client(s) x 52 threads x 50000000 swipes -> http://internal-cs6650-a3-alb-413422295.us-west-2.elb.amazonaws.com/skitrak
+target: about 80% of the measured max (stress 1M main phase 69.6K/s -> 56K/s); 2 x 52 threads measured below
+stop criteria (decided before the run): stop if any resort queue's ready count grows for more than 2 minutes in a
+row, if throughput stays more than 20% under target (< 44.8K/s) for more than 1 minute, or if the DB host has less
+than 20 GB free disk. watched every 30 s from the consumer log (rate, ready depth) and df on the DB host.
+measured: 2 x 52 threads gave about 61K swipes/s in the first minute = about 87% of the 1M main-phase max (aimed for 80%; near the ceiling throughput hardly changes with the thread count, 2 x 76 threads gave 65K/s); kept, as the harder test
+STOP CRITERION fired at 06:53:59: consumer throughput under 44.8K/s for 60 s (checkpoint I/O stall at ~95M rows, second one; ready backlog up to ~1.9M). by then client-1 had finished sending; see below for client-2. the backlog was left to drain.
+client-2 had also finished sending (both clients were in their final metrics wait), so no client had to be killed: the criterion fired after the load ended, while the queues drained.

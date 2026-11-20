@@ -1,0 +1,5 @@
+timestamp	EBSByteBalance%_min
+2026-11-20T07:20Z..07:50Z (5 min periods)	99.0 in every period
+timestamp	EBSIOBalance%_min
+2026-11-20T07:20Z..07:50Z (5 min periods)	99.0 in every period
+(aws cloudwatch get-metric-statistics, AWS/EC2, InstanceId=db-1, statistic Minimum)

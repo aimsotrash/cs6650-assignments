@@ -1,0 +1,1 @@
+settings: TOTAL=300000 RATE=10000
