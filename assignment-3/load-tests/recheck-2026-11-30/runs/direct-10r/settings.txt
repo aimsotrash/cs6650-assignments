@@ -1,0 +1,1 @@
+run direct-10r: 2 client(s) x 256 threads x 1000000 swipes, 10 resorts -> http://:8080/skitrak

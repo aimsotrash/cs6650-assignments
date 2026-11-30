@@ -18,8 +18,8 @@ with room to spare, and still answer the queries.
   Only swipes that were really new reach the aggregates, so writing a batch twice (a redelivery, a replay) changes
   nothing, and raw rows and aggregates commit together.
 - **Fast enough.** WriteBench measured 187-203K swipes/s on small tables and 142K/s sustained up to 68M rows (load-tests/bench).
-  In the pipeline the consumer drained a 1.5M backlog into the database at 201,971 swipes/s written, 2.9x the 70.0K/s
-  maximum main-phase rate the pipeline reached. At this volume, with the final settings, persisting is not the bottleneck.
+  In the pipeline the consumer drained a 1.5M backlog into the database at 201,971 swipes/s written, 2.3x the 86.0K/s
+  maximum main-phase rate the pipeline reached (load-tests/recheck-2026-11-30). At this volume, with the final settings, persisting is not the bottleneck.
 - **Rejected:** DynamoDB (about $0.63 per million writes, at 2+ writes per swipe a 30-minute endurance run would eat
   the lab budget; no aggregation); Cassandra/Scylla (fast writes, but counters are not idempotent and there is no
   ORDER BY across partitions or count-distinct, so the analytics would move into the app); Redis (great for
@@ -86,7 +86,7 @@ commit at different times: the eventId is exact).
 
 ## Scaling, backup and recovery
 
-- **Scale up first** (week 9): the write path ran at 2.9x the maximum ingest rate (201,971 written/s in the drain vs 70.0K/s) on one 2-core host. Next steps: a bigger
+- **Scale up first** (week 9): the write path ran at 2.3x the maximum ingest rate (201,971 written/s in the drain vs 86.0K/s) on one 2-core host. Next steps: a bigger
   instance; then shard by resort (every table and every writer is already partitioned by resort, so resorts 1-5 and
   6-10 on two databases needs no schema change; Q1/Q3/Q4 would ask both shards); a streaming read replica for the
   stats API (it already tolerates ~100 ms of staleness, a replica adds a few ms).

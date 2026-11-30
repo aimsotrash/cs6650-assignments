@@ -1,0 +1,57 @@
+===== Ingest =====
+Server: http://internal-cs6650-a3-alb-1780118923.us-west-2.elb.amazonaws.com/skitrak
+Successful swipes: 1500000
+Failed swipes: 0
+Warmup (32 threads x 1000): 4198 ms, 7622 swipes/s
+Main phase (128 threads): 72681 ms, 20197 swipes/s
+Total run time: 76879 ms
+Overall throughput: 19511 swipes/s
+HTTP: 1 shared HttpClient (keep-alive), up to 128 connections open at once, 127 reopened after the server closed them (Connection: close), 0 retries
+Client CPU (main phase): 46% busy on 2 cores, 46 us of CPU per swipe -> limit at 100% CPU about 43,840 swipes/s
+===== Ingest latency (ms) =====
+Requests: 1500000
+Mean: 6.192
+Median: 5.235
+p95: 12.459
+p99: 18.891
+Min: 0.482
+Max: 1041.251
+===== Throughput per resort =====
+Resort 1: 149942 swipes, 1950 swipes/s
+Resort 2: 149963 swipes, 1950 swipes/s
+Resort 3: 149799 swipes, 1948 swipes/s
+Resort 4: 149665 swipes, 1946 swipes/s
+Resort 5: 149840 swipes, 1949 swipes/s
+Resort 6: 150196 swipes, 1953 swipes/s
+Resort 7: 150566 swipes, 1958 swipes/s
+Resort 8: 150036 swipes, 1951 swipes/s
+Resort 9: 149672 swipes, 1946 swipes/s
+Resort 10: 150321 swipes, 1955 swipes/s
+===== Leaderboard =====
+Resort 1: 754 updates, connect time 158 ms
+Resort 2: 731 updates, connect time 7 ms
+Resort 3: 751 updates, connect time 9 ms
+Resort 4: 744 updates, connect time 12 ms
+Resort 5: 755 updates, connect time 7 ms
+Resort 6: 765 updates, connect time 5 ms
+Resort 7: 737 updates, connect time 7 ms
+Resort 8: 758 updates, connect time 8 ms
+Resort 9: 742 updates, connect time 6 ms
+Resort 10: 760 updates, connect time 3 ms
+Total leaderboard updates delivered: 7497
+WebSocket connections: 10 (reconnections: 0)
+Average WebSocket connect time: 22 ms
+===== Push latency (receive time - serverTimestamp, ms) =====
+Mean: 1.89
+Median: 1
+p95: 4
+p99: 16
+===== Read your own writes (probe during the main phase) =====
+Probes: 307, stats read right after the POST missed the swipe: 305 (99.3%)
+With ?after=<eventId>: missing after the wait: 0, server wait ms p50/p95/p99/max: 100/151/456/854
+===== Metrics API (http://internal-cs6650-a3-alb-1780118923.us-west-2.elb.amazonaws.com/skitrak/metrics) =====
+Database caught up about 1.268 s after the last swipe was accepted (polled every second); persisted swipes: 6001213
+{
+  "message": "database busy, try again"
+}
+Files: out2/swipe_latencies.csv, out2/throughput.csv, out2/throughput.png, out2/metrics.json

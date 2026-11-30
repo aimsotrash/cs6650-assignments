@@ -27,7 +27,7 @@ Clients (stats, /metrics) -> ALB -> servers -> PostgreSQL (Hikari pool of 8 per 
 | `client/` | The load client: swipes, leaderboard subscribers, read-your-writes probe, `/metrics` logging |
 | `deployment/` | EC2 setup: security groups, brokers, DB host, consumer service, Tomcat settings, ALB ([README](deployment/README.md)) |
 | `monitoring/` | DB sampler, queue-depth sampler, per-host CPU/memory script ([README](monitoring/README.md)) |
-| `load-tests/` | `bench.sh`, `pipeline.sh`, and the results: `bench/` (WriteBench: batch sizes, 68M-row index comparison) and `runs/` (pipeline runs) |
+| `load-tests/` | `bench.sh`, `pipeline.sh`, and the results: `bench/` (WriteBench: batch sizes, 68M-row index comparison) and `runs/` (pipeline runs); `recheck-2026-11-30/` (the [throughput re-check](load-tests/recheck-2026-11-30/): was ~70K/s really the limit?) |
 | `report/` | The report ([`report.pdf`](report/report.pdf): database design on pages 1-2, performance report after it; LaTeX source, `plots.py` and images) |
 | [`transcripts/`](transcripts/) | The AI chat transcripts for this assignment |
 | [`AI_USAGE.md`](AI_USAGE.md) | How I used AI tools for this assignment |
@@ -83,10 +83,12 @@ persisted. Raw output, queue samples, DB and host samples are in the linked fold
 | [Stress 1M](load-tests/runs/stress-1m/), 2 brokers | 64,079 (69,624) | 6.9 / 14.9 | 72 / 129 ms | queue peak 5,742 |
 | [Baseline 500K](load-tests/runs/final-3b-baseline-500k/), 3 brokers | 56,139 (65,412) | 7.1 / 16.4-18.7 | - | 0 failed |
 | [Stress 1M](load-tests/runs/final-3b-stress-1m/), 3 brokers | 62,303 (67,339) | 6.8-7.5 / 17.9-18.4 | - | 0 failed |
-| [Max, 2x1M](load-tests/runs/final-3b-2x1m/), 3 brokers | **67,165 (70,036)** | 6.8-7.5 / 16.6-17.4 | 61-72 / 114-131 ms | 0 failed |
+| [Max, 2x1M](load-tests/runs/final-3b-2x1m/), 3 brokers, 1 client JVM per host | 67,165 (70,036) | 6.8-7.5 / 16.6-17.4 | 61-72 / 114-131 ms | 0 failed |
+| [Re-check, 2 JVMs per client host](load-tests/recheck-2026-11-30/runs/jvm2x128-confirm/), 3 brokers, clients straight to the servers | **82,573 (85,967)** | 5.0 / 19.4-20.8 | - | 6M swipes, 0 failed |
+| [Re-check through the ALB](load-tests/recheck-2026-11-30/runs/alb-jvm2x128/), 2 JVMs per client host | **77,954 (81,023)** | 5.2 / 18.9-19.5 | - | 6M swipes, 0 failed, +16% over the 2x1M max |
 | [Drain 1.5M backlog](load-tests/runs/drain-1.5m/) | consumer peak 205,772/s into PostgreSQL | - | queue age 28.7 s | emptied in about 10 s |
 | [Endurance 100M, run 1](load-tests/runs/endurance-30m/), 2 brokers | 60,777 (60,818) for 27 min | 1 / 3 (1 ms buckets) | 70 / 125 ms steady | 100,015,325 persisted; checkpoint stalls at ~95M rows (gp3 volume at 3,000 IOPS), backlog 1.9M drained |
-| [Endurance, run 2](load-tests/runs/final-3b-endurance-30m/), 3 brokers, final settings | 60,448 (60,486) for 28 min = 86% of max | mean 1.3 / p99 7-8 (1 ms buckets) | 78 / 161 ms avg (max p99 1.9 s) | 100,016,350 persisted, 0 failed, 0 retries; DB caught up 0.24 s after the last client finished; volume 5,000 IOPS / 156 MB/s, `max_wal_size` 40 GB, `checkpoint_timeout` 30 min |
+| [Endurance, run 2](load-tests/runs/final-3b-endurance-30m/), 3 brokers, final settings | 60,448 (60,486) for 28 min = 86% of the 1-JVM max (70% of the re-check max) | mean 1.3 / p99 7-8 (1 ms buckets) | 78 / 161 ms avg (max p99 1.9 s) | 100,016,350 persisted, 0 failed, 0 retries; DB caught up 0.24 s after the last client finished; volume 5,000 IOPS / 156 MB/s, `max_wal_size` 40 GB, `checkpoint_timeout` 30 min |
 | [Postgres outage](load-tests/runs/resilience-a2-db-outage-fixed/) | 43,981 | 2.6 / 11.4 | - | 20 s outage, 1,164,862 swipes parked and replayed, 0 lost |
 | [Consumer `kill -9`](load-tests/runs/resilience-b2-consumer-kill-fixed/) | 42,587 | 2.6 / 13.2 | - | 2,419 redeliveries recognised, 0 lost |
 | [WriteBench batch sweep](load-tests/bench/) | 187K/s (batch 1000), 47K/s configs in `2b-*` | - | 63 / 146 ms at 47K/s (1000/100) | `bench/2a-*`, `bench/2b-*` |
@@ -96,9 +98,9 @@ The two resilience runs each found a bug (a lock-order deadlock between the repl
 redelivery check) that the report describes with the failing and the fixed run (`resilience-a-db-outage`,
 `resilience-b-consumer-kill` are the runs before the fixes).
 
-**Tuning** (report section 3.4): `FLUSH_MS` 20 vs 100 (70.3K vs 70.0K/s main phase, no gain), a third broker (broker CPU 93-99% down to 74-89%, same ~70K/s), 384 client threads (66.4K/s, higher latency), channel pool 200 + Tomcat 400 threads (64.8K/s, reverted). On 9 `.large` instances the pipeline tops out at about 70K swipes/s main phase (67K overall).
+**Tuning** (report section 3.4): `FLUSH_MS` 20 vs 100 (70.3K vs 70.0K/s main phase, no gain), a third broker (broker CPU 93-99% down to 74-89%, same ~70K/s), 384 client threads (66.4K/s, higher latency), channel pool 200 + Tomcat 400 threads (64.8K/s, reverted). With one client JVM per client host the pipeline stopped at about 70K swipes/s main phase (67K overall).
 
-**Bottleneck:** RabbitMQ (hot shard: broker-1 with 4 resorts). At this volume and with the final database settings PostgreSQL is not the bottleneck: the consumer-to-DB path wrote 201,971 swipes/s in the drain (2.9x the 70.0K/s maximum) and PostgreSQL alone writes 142-203K swipes/s. Endurance run 1 was disk-bound near 60M rows on the original settings (gp3 volume at 3,000 IOPS, continuous checkpoints, 1.89M backlog); run 2, with the volume and WAL fixes, ran flat.
+**Bottleneck:** at first the load client, not RabbitMQ as I first concluded. The [re-check](load-tests/recheck-2026-11-30/) (report section 3.5) rebuilt the fleet and ruled out the brokers, servers, ALB, network and database one at a time; two client JVMs per client host reached 86.0K/s main phase. At that rate the next limits are the client hosts (88% CPU) and broker-1, the hot shard with 4 of the 10 resorts (86-90%). At this volume and with the final database settings PostgreSQL is not the bottleneck: the consumer-to-DB path wrote 201,971 swipes/s in the drain (2.3x the 86.0K/s maximum) and PostgreSQL alone writes 142-203K swipes/s. Endurance run 1 was disk-bound near 60M rows on the original settings (gp3 volume at 3,000 IOPS, continuous checkpoints, 1.89M backlog); run 2, with the volume and WAL fixes, ran flat.
 
 ## Links
 

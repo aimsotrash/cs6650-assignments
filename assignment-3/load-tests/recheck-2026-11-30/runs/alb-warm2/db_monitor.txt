@@ -1,0 +1,14 @@
+samples: 137
+tps            avg      181.0  peak      312.0
+rows_ins_s     avg    65363.8  peak   140750.0
+rows_upd_s     avg    50392.3  peak   138950.0
+wal_mb_s       avg       28.6  peak       66.2
+fpi_s          avg        0.1  peak        4.0
+disk_w_iops    avg      319.5  peak     1088.0
+disk_w_mb_s    avg       68.6  peak      246.6
+disk_util_pct  avg       20.0  peak      100.0
+active         avg        2.3  peak       11.0
+lwlock_waits   avg        0.7  peak       10.0
+hit_ratio_pct  avg     100.00  min      100.00
+lock wait time: 0 backend-seconds
+database size: 1256 MB, active_skiers (with TOAST): 6936 KB, peak 15072 KB

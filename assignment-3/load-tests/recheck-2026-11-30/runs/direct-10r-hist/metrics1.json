@@ -1,0 +1,491 @@
+{
+  "server": "ip-172-31-17-19.us-west-2.compute.internal",
+  "live": {
+    "persistedSwipes": 2000274,
+    "firstSecond": "2026-11-30T22:23:22Z",
+    "lastSecond": "2026-11-30T22:23:53Z"
+  },
+  "computedAt": "2026-11-30T22:23:57.239836Z",
+  "coreQueries": {
+    "q1SkierStats": {
+      "ms": 0.4,
+      "result": {
+        "skierID": 70374,
+        "totalRuns": 43,
+        "totalVertical": 9962,
+        "asOf": "2026-11-30T22:23:52.818Z",
+        "days": [
+          {
+            "resortID": 1,
+            "dayID": 1,
+            "runs": 2,
+            "vertical": 277,
+            "lastActivity": "2026-11-30T22:23:31.787Z",
+            "favoriteLift": 12,
+            "favoriteLiftRuns": 1
+          },
+          {
+            "resortID": 2,
+            "dayID": 1,
+            "runs": 2,
+            "vertical": 519,
+            "lastActivity": "2026-11-30T22:23:42.515Z",
+            "favoriteLift": 11,
+            "favoriteLiftRuns": 1
+          },
+          {
+            "resortID": 3,
+            "dayID": 1,
+            "runs": 4,
+            "vertical": 972,
+            "lastActivity": "2026-11-30T22:23:51.515Z",
+            "favoriteLift": 22,
+            "favoriteLiftRuns": 1
+          },
+          {
+            "resortID": 4,
+            "dayID": 1,
+            "runs": 12,
+            "vertical": 3039,
+            "lastActivity": "2026-11-30T22:23:50.213Z",
+            "favoriteLift": 35,
+            "favoriteLiftRuns": 3
+          },
+          {
+            "resortID": 5,
+            "dayID": 1,
+            "runs": 4,
+            "vertical": 610,
+            "lastActivity": "2026-11-30T22:23:52.479Z",
+            "favoriteLift": 2,
+            "favoriteLiftRuns": 1
+          },
+          {
+            "resortID": 6,
+            "dayID": 1,
+            "runs": 2,
+            "vertical": 396,
+            "lastActivity": "2026-11-30T22:23:50.842Z",
+            "favoriteLift": 10,
+            "favoriteLiftRuns": 1
+          },
+          {
+            "resortID": 7,
+            "dayID": 1,
+            "runs": 2,
+            "vertical": 201,
+            "lastActivity": "2026-11-30T22:23:42.373Z",
+            "favoriteLift": 29,
+            "favoriteLiftRuns": 1
+          },
+          {
+            "resortID": 8,
+            "dayID": 1,
+            "runs": 5,
+            "vertical": 999,
+            "lastActivity": "2026-11-30T22:23:52.818Z",
+            "favoriteLift": 4,
+            "favoriteLiftRuns": 1
+          },
+          {
+            "resortID": 9,
+            "dayID": 1,
+            "runs": 5,
+            "vertical": 1728,
+            "lastActivity": "2026-11-30T22:23:39.682Z",
+            "favoriteLift": 25,
+            "favoriteLiftRuns": 2
+          },
+          {
+            "resortID": 10,
+            "dayID": 1,
+            "runs": 5,
+            "vertical": 1221,
+            "lastActivity": "2026-11-30T22:23:52.365Z",
+            "favoriteLift": 3,
+            "favoriteLiftRuns": 1
+          }
+        ],
+        "resortsVisited": [
+          {
+            "resortID": 1,
+            "lastActivity": "2026-11-30T22:23:31.787Z"
+          },
+          {
+            "resortID": 2,
+            "lastActivity": "2026-11-30T22:23:42.515Z"
+          },
+          {
+            "resortID": 3,
+            "lastActivity": "2026-11-30T22:23:51.515Z"
+          },
+          {
+            "resortID": 4,
+            "lastActivity": "2026-11-30T22:23:50.213Z"
+          },
+          {
+            "resortID": 5,
+            "lastActivity": "2026-11-30T22:23:52.479Z"
+          },
+          {
+            "resortID": 6,
+            "lastActivity": "2026-11-30T22:23:50.842Z"
+          },
+          {
+            "resortID": 7,
+            "lastActivity": "2026-11-30T22:23:42.373Z"
+          },
+          {
+            "resortID": 8,
+            "lastActivity": "2026-11-30T22:23:52.818Z"
+          },
+          {
+            "resortID": 9,
+            "lastActivity": "2026-11-30T22:23:39.682Z"
+          },
+          {
+            "resortID": 10,
+            "lastActivity": "2026-11-30T22:23:52.365Z"
+          }
+        ]
+      }
+    },
+    "q2ResortLeaderboardTop100": {
+      "ms": 8.09,
+      "result": [
+        {
+          "skierID": 14758,
+          "vertical": 4025
+        },
+        {
+          "skierID": 13327,
+          "vertical": 2619
+        },
+        {
+          "skierID": 32299,
+          "vertical": 2511
+        },
+        {
+          "skierID": 85730,
+          "vertical": 2493
+        },
+        {
+          "skierID": 46956,
+          "vertical": 2481
+        },
+        {
+          "skierID": 61024,
+          "vertical": 2454
+        },
+        {
+          "skierID": 23627,
+          "vertical": 2389
+        },
+        {
+          "skierID": 24115,
+          "vertical": 2358
+        },
+        {
+          "skierID": 67124,
+          "vertical": 2330
+        },
+        {
+          "skierID": 80659,
+          "vertical": 2323
+        }
+      ],
+      "resortID": 1,
+      "dayID": 1,
+      "rows": 100
+    },
+    "q3ResortsVisited": {
+      "ms": 0.16,
+      "result": [
+        {
+          "resortID": 8,
+          "lastActivity": "2026-11-30T22:23:52.818Z"
+        },
+        {
+          "resortID": 5,
+          "lastActivity": "2026-11-30T22:23:52.479Z"
+        },
+        {
+          "resortID": 10,
+          "lastActivity": "2026-11-30T22:23:52.365Z"
+        },
+        {
+          "resortID": 3,
+          "lastActivity": "2026-11-30T22:23:51.515Z"
+        },
+        {
+          "resortID": 6,
+          "lastActivity": "2026-11-30T22:23:50.842Z"
+        },
+        {
+          "resortID": 4,
+          "lastActivity": "2026-11-30T22:23:50.213Z"
+        },
+        {
+          "resortID": 2,
+          "lastActivity": "2026-11-30T22:23:42.515Z"
+        },
+        {
+          "resortID": 7,
+          "lastActivity": "2026-11-30T22:23:42.373Z"
+        },
+        {
+          "resortID": 9,
+          "lastActivity": "2026-11-30T22:23:39.682Z"
+        },
+        {
+          "resortID": 1,
+          "lastActivity": "2026-11-30T22:23:31.787Z"
+        }
+      ]
+    },
+    "q4ActiveSkiers": {
+      "last1Minute": {
+        "ms": 0.25,
+        "result": {
+          "skiers": 100000
+        },
+        "start": "2026-11-30T22:23:00Z",
+        "end": "2026-11-30T22:24:00Z"
+      },
+      "last5Minutes": {
+        "ms": 0.19,
+        "result": {
+          "skiers": 100000
+        },
+        "start": "2026-11-30T22:19:00Z",
+        "end": "2026-11-30T22:24:00Z"
+      },
+      "wholeRun": {
+        "ms": 0.2,
+        "result": {
+          "skiers": 100000
+        },
+        "start": "2026-11-30T22:23:00Z",
+        "end": "2026-11-30T22:24:00Z"
+      }
+    }
+  },
+  "analytics": {
+    "swipesPerSecond": {
+      "ms": 0.19,
+      "result": {
+        "peak": 78002,
+        "avg": 62509,
+        "seconds": 32
+      }
+    },
+    "swipesPerMinute": {
+      "ms": 0.18,
+      "result": [
+        {
+          "minute": "2026-11-30T22:23:00Z",
+          "swipes": 2000274
+        }
+      ]
+    },
+    "mostActiveSkiers": {
+      "ms": 93.49,
+      "result": [
+        {
+          "skierID": 70374,
+          "vertical": 9962,
+          "runs": 43
+        },
+        {
+          "skierID": 31459,
+          "vertical": 9848,
+          "runs": 39
+        },
+        {
+          "skierID": 33660,
+          "vertical": 9748,
+          "runs": 43
+        },
+        {
+          "skierID": 28504,
+          "vertical": 9593,
+          "runs": 38
+        },
+        {
+          "skierID": 3225,
+          "vertical": 9575,
+          "runs": 38
+        },
+        {
+          "skierID": 20340,
+          "vertical": 9430,
+          "runs": 40
+        },
+        {
+          "skierID": 38285,
+          "vertical": 9397,
+          "runs": 39
+        },
+        {
+          "skierID": 40663,
+          "vertical": 9349,
+          "runs": 38
+        },
+        {
+          "skierID": 38736,
+          "vertical": 9204,
+          "runs": 37
+        },
+        {
+          "skierID": 16697,
+          "vertical": 9179,
+          "runs": 35
+        }
+      ]
+    },
+    "mostActiveResorts": {
+      "ms": 38.54,
+      "result": [
+        {
+          "resortID": 3,
+          "runs": 200501,
+          "skierDays": 86510,
+          "vertical": 44941402
+        },
+        {
+          "resortID": 9,
+          "runs": 200344,
+          "skierDays": 86652,
+          "vertical": 44865795
+        },
+        {
+          "resortID": 1,
+          "runs": 200338,
+          "skierDays": 86584,
+          "vertical": 44933932
+        },
+        {
+          "resortID": 7,
+          "runs": 200330,
+          "skierDays": 86333,
+          "vertical": 44810675
+        },
+        {
+          "resortID": 2,
+          "runs": 200196,
+          "skierDays": 86412,
+          "vertical": 44856971
+        },
+        {
+          "resortID": 8,
+          "runs": 200075,
+          "skierDays": 86430,
+          "vertical": 44843622
+        },
+        {
+          "resortID": 10,
+          "runs": 199707,
+          "skierDays": 86511,
+          "vertical": 44707003
+        },
+        {
+          "resortID": 6,
+          "runs": 199654,
+          "skierDays": 86483,
+          "vertical": 44759239
+        },
+        {
+          "resortID": 5,
+          "runs": 199606,
+          "skierDays": 86488,
+          "vertical": 44770623
+        },
+        {
+          "resortID": 4,
+          "runs": 199523,
+          "skierDays": 86503,
+          "vertical": 44695483
+        }
+      ]
+    },
+    "participation": {
+      "skiersByResortDaysVisited": {
+        "ms": 83.3,
+        "result": [
+          {
+            "resortDays": 2,
+            "skiers": 1
+          },
+          {
+            "resortDays": 3,
+            "skiers": 4
+          },
+          {
+            "resortDays": 4,
+            "skiers": 54
+          },
+          {
+            "resortDays": 5,
+            "skiers": 542
+          },
+          {
+            "resortDays": 6,
+            "skiers": 2925
+          },
+          {
+            "resortDays": 7,
+            "skiers": 10735
+          },
+          {
+            "resortDays": 8,
+            "skiers": 25728
+          },
+          {
+            "resortDays": 9,
+            "skiers": 36727
+          },
+          {
+            "resortDays": 10,
+            "skiers": 23220
+          },
+          {
+            "resortDays": 11,
+            "skiers": 64
+          }
+        ]
+      },
+      "skiersByRuns": {
+        "ms": 87.61,
+        "result": [
+          {
+            "runsFrom": 0,
+            "skiers": 494
+          },
+          {
+            "runsFrom": 10,
+            "skiers": 46572
+          },
+          {
+            "runsFrom": 20,
+            "skiers": 50665
+          },
+          {
+            "runsFrom": 30,
+            "skiers": 2263
+          },
+          {
+            "runsFrom": 40,
+            "skiers": 6
+          }
+        ]
+      }
+    }
+  },
+  "readYourWrites": {
+    "requests": 2791,
+    "hadToWait": 1387,
+    "gaveUp": 0,
+    "avgWaitMs": 32,
+    "maxWaitMs": 152
+  }
+}

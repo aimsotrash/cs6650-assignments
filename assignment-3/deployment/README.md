@@ -12,7 +12,7 @@ Everything runs on EC2 in `us-west-2` (AWS Academy Learner Lab), Amazon Linux 20
 
 | Script | What it does |
 |---|---|
-| `bash deployment/aws-setup.sh <laptop public IP> <AZ> <role>...` | once: imports `~/.ssh/id_ed25519.pub` as key pair `cs6650-a3` and creates the security groups below; then launches one instance per role given (`broker`, `consumer`, `db`, `server`, `client`), named `cs6650-a3-<role>-<n>`. The db gets a 100 GB gp3 volume, the rest 20 GB. |
+| `bash deployment/aws-setup.sh <laptop public IP> <AZ> <role>...` | once: imports `~/.ssh/id_ed25519.pub` as key pair `cs6650-a3` and creates the security groups below; then launches one instance per role given (`broker`, `consumer`, `db`, `server`, `client`), named `cs6650-a3-<role>-<n>`. The db gets a 100 GB gp3 volume (default 5,000 IOPS / 156 MB/s), the rest 20 GB. Since late November 2026 the lab denies gp3 volumes above 3,000 IOPS / 125 MB/s, so launch the db with `DB_IOPS=3000 DB_THROUGHPUT=125`. |
 | `bash deployment/fleet.sh list\|stop\|start [name...]` | lists the instances (state, public and private IPs) or stops/starts them. Stop everything after each test session; public IPs change on every start, so re-read them with `list`. |
 | `bash load-tests/bench.sh <db IP> <bench IP> <name> [SETTING=value...]` | one WriteBench run with the DB and host monitors, results in `load-tests/bench/<name>/` |
 | `bash deployment/alb-setup.sh <server instance id>...` | once: the internal ALB (HTTP :80 -> servers :8080, health check `/skitrak/health`, sticky sessions, idle timeout 120 s) |
@@ -87,4 +87,9 @@ health and the live leaderboard's totals: `curl localhost:8081/health`.
 `sudo dnf install -y java-11-amazon-corretto-headless`, copy `client.jar`, run
 `java -XX:+UseParallelGC -jar client.jar http://<ALB DNS>/skitrak <threads> <swipes> <output folder> [10 histogram]`.
 The ALB is new each time it's created: **warm it up** (a few minutes of steady load) before measuring, and start the
-measured runs after it has scaled up, since the client resolves its name once (Assignment 2).
+measured runs after it has scaled up, since the client resolves its name once (Assignment 2). In the re-check a new
+ALB stayed at about 11.5K swipes/s for 6.5 minutes before it scaled.
+
+**Run two client JVMs per client host** (2 x 128 threads each) for maximum-throughput runs: with one JVM per host the
+client, not the pipeline, set the ~70K/s ceiling. `load-tests/recheck-2026-11-30/` has a `pipeline.sh` that does this
+(`JVMS=2`, plus a `direct` target, client-N to server-N) and a `setup.sh` that sets up all 9 hosts in parallel.

@@ -1,0 +1,1 @@
+run jvm2x128-confirm: 2 client(s) x 128 threads x 1500000 swipes, 10 resorts -> http://:8080/skitrak
