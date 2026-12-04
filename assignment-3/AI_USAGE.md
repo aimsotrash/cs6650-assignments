@@ -4,7 +4,11 @@
 
 ## 1. How I used AI
 
-I used Claude Code while extending my Assignment 2 SkiTrak message-driven service with PostgreSQL persistence and read APIs. The chat log for this work is in [`transcripts/claude-code-session.md`](transcripts/claude-code-session.md). I used it to compare the Assignment 2 and Assignment 3 requirements, inspect the existing producer and consumer layout, reason through the database schema and write-behind path, debug outage and redelivery behavior, review deployment and storage scripts, interpret load-test and endurance results, and organize the LaTeX report.
+I used Claude Code as a design, implementation-review, debugging, and analysis aid while extending my Assignment 2 SkiTrak message-driven service with PostgreSQL persistence and read APIs. This reflection summarizes AI-assisted work across the assignment. It does not claim that every activity described below appears in one conversation, or that AI independently implemented, ran, or validated the system.
+
+I used AI to compare the Assignment 2 and Assignment 3 requirements, inspect the existing producer and consumer layout, reason through the database schema and write-behind path, examine outage and redelivery behavior, review deployment and storage scripts, interpret load-test and endurance results, and organize the LaTeX report.
+
+The linked [Claude Code session transcript](transcripts/claude-code-session.md) records one repository-review session. It includes discussion of the server/client, consumer/database, monitoring scripts, test evidence, and report. It is not a complete record of all AI use during the assignment. The transcript is an edited Markdown rendering: hidden reasoning and tool output are omitted, and it has no per-message timestamps. Repository commits can corroborate when code and documentation changed, but they do not establish the timing or completeness of individual chat messages.
 
 The work was not a greenfield rewrite. The existing producer, RabbitMQ routing, consumer-side aggregation, and WebSocket leaderboard remained the base. The main new problem was how to persist every swipe without putting PostgreSQL on the HTTP POST path or breaking the existing ordering and acknowledgement behavior.
 
@@ -19,7 +23,7 @@ The main areas of assistance were:
 - **Testing and performance analysis:** comparing WriteBench runs, end-to-end throughput, read-your-own-writes probes, failure-injection runs, the November 30 throughput re-check, and the December 4 endurance experiments.
 - **Report preparation:** organizing the architecture and database explanation, distinguishing short peak-throughput runs from endurance runs, and checking that the final report did not claim guarantees that the implementation or test evidence did not establish.
 
-I used AI as a design and debugging aid. I checked recommendations against the Java and SQL code, the deployment scripts, the raw test folders, and the report measurements rather than treating an explanation as proof that the system worked.
+I used AI as a design and debugging aid, not as a substitute for implementation or testing. The benchmark and endurance figures below are reported from the assignment's run outputs and report. AI assistance helped review and interpret that evidence; the measurements themselves are not AI-generated. I checked recommendations against the Java and SQL code, deployment scripts, test folders, and report measurements rather than treating an explanation as proof that the system worked.
 
 ## 2. Suggestions I accepted
 
@@ -131,7 +135,7 @@ The following values are from the Assignment 3 README/results and report, not ta
 - **Endurance run 1:** the earlier 100M run with two brokers persisted 100,015,325 swipes. Near 60M rows, continuous checkpoint activity and the original 3,000-IOPS gp3 volume caused a large backlog of about 1.89M messages. The database caught up after the clients finished; this was a storage/checkpoint configuration problem, not evidence of message loss.
 - **Endurance run 2:** with three brokers and the corrected volume/WAL/checkpoint settings, the system sustained about 60.5K swipes/s for 28 minutes and persisted 100,016,350 swipes, with zero failed swipes and zero HTTP retries. The database caught up about 0.24 seconds after the last client finished.
 - **Endurance run 3, December 4:** with two client JVMs per client host and a separate WAL volume, the system averaged about 71.2K swipes/s for 21 minutes. The data volume reached its IOPS limit at about 88M rows; queue depth grew to about 1.82M and the pre-set stop criteria halted the clients at about 24 minutes. The backlog drained in about 40 seconds; 102,696,503 swipes were persisted and there were zero dead letters. Client summary files were not retained because the clients were killed at the stop point, so the report uses broker and consumer measurements for the rate.
-- **Striped-data experiment, December 4:** the `e4` test put the data directory on three gp3 volumes in RAID0 and kept WAL separate. It persisted 102,262,207 swipes over 1,425 seconds (about 71.8K/s), with ready queues at zero at every check. It was stopped at the user's request after about 24 minutes; the RAID members were around 94% busy by 23.5 minutes. This was an exploratory layout, not the deployed configuration, and used EBS burst capacity.
+- **Striped-data experiment, December 4:** the `e4` test put the data directory on three gp3 volumes in RAID0 and kept WAL separate. It persisted 102,262,207 swipes over 1,425 seconds (about 71.8K/s), with ready queues at zero at every check. It was stopped after about 24 minutes; the RAID members were around 94% busy by 23.5 minutes. This was an exploratory layout, not the deployed configuration, and used EBS burst capacity.
 
 These results separate correctness, throughput, and endurance. A short test with no failed swipes is not proof of long-term endurance; a fully persisted backlog after stopping clients is not proof that the consumer kept up during the entire run; and a database write benchmark is not the same as the full HTTP-to-RabbitMQ-to-consumer pipeline.
 
