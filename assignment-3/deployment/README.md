@@ -24,7 +24,7 @@ Current topology: **3 brokers + 2 servers** (the first runs used 2 brokers + 3 s
 
 | Host | What runs there |
 |---|---|
-| `cs6650-a3-db-1` | PostgreSQL 17 (`database/`), 100 GB gp3 |
+| `cs6650-a3-db-1` | PostgreSQL 17 (`database/`), 100 GB gp3 for the data and a 90 GB gp3 for the WAL (`WAL_GB` in `postgres-setup.sh`), each at 3,000 IOPS / 125 MB/s: the lab now denies more per volume (and denied a 120 GB volume at launch) |
 | `cs6650-a3-consumer-1` | consumer-v3 (`skitrak-consumer` systemd service); also the WriteBench host |
 | `cs6650-a3-broker-1`, `-2`, `-3` | RabbitMQ (`rabbitmq-setup.sh`). Resort r's queue is on broker (r-1) % 3: resorts 1,4,7,10 on broker 1, 2,5,8 on broker 2, 3,6,9 on broker 3. Broker 1 also has the leaderboard backplane and the DB dead-letter queue `skitrak.db.dead` (and `skitrak.db.bad`) |
 | `cs6650-a3-server-1`, `-2` | Tomcat 9 + server-v3 (`server-setup.sh`), behind the internal ALB `cs6650-a3-alb` |

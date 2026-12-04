@@ -1,0 +1,1 @@
+run e4-calibrate-2x2x32: 2 client(s) x 32 threads x 2000000 swipes, 10 resorts -> http://internal-cs6650-a3-alb-1738861845.us-west-2.elb.amazonaws.com/skitrak

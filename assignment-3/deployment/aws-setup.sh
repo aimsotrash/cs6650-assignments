@@ -5,16 +5,18 @@
 #   bash deployment/aws-setup.sh <laptop IP> <AZ> broker server server client client
 # roles: broker, consumer, db, server, client. every instance: Amazon Linux 2023 x86_64, m8azn.large (TYPE=...
 # overrides), the AZ given (every host in the same one), default VPC, tagged Name=cs6650-a3-<role>-<n>, SSH key = my ~/.ssh/id_ed25519.pub.
-# the db gets a 100 GB gp3 root volume (DB_IOPS / DB_THROUGHPUT, default 5000 / 156 MB/s, the m8azn.large EBS baseline),
-# everything else 20 GB. SSH only from the laptop IP. stop instances between tests: bash deployment/fleet.sh stop
+# the db gets a 100 GB gp3 root volume for the data and a DB_WAL_GB (default 90, 0 = none; the lab denied a 120 GB volume
+# at launch) gp3 volume for the WAL, both at DB_IOPS / DB_THROUGHPUT (default 3000 / 125 MB/s, the most the lab allows per
+# volume), both deleted with the instance; everything else 20 GB. SSH only from the laptop IP. stop instances between tests: bash deployment/fleet.sh stop
 set -euo pipefail
 MY_IP=${1:?usage: aws-setup.sh <laptop public IP> <AZ, e.g. us-west-2b> [role...]}
 AZ=${2:?availability zone, e.g. us-west-2b}
 shift 2
 export AWS_DEFAULT_REGION=us-west-2
 TYPE=${TYPE:-m8azn.large}
-DB_IOPS=${DB_IOPS:-5000}
-DB_THROUGHPUT=${DB_THROUGHPUT:-156}
+DB_IOPS=${DB_IOPS:-3000}
+DB_THROUGHPUT=${DB_THROUGHPUT:-125}
+DB_WAL_GB=${DB_WAL_GB:-90}
 KEY=cs6650-a3
 
 VPC=$(aws ec2 describe-vpcs --filters Name=is-default,Values=true --query 'Vpcs[0].VpcId' --output text)
@@ -63,11 +65,14 @@ for role in "$@"; do
   existing=$(aws ec2 describe-instances --filters "Name=tag:Name,Values=cs6650-a3-$role-*" \
     Name=instance-state-name,Values=pending,running,stopping,stopped --query 'length(Reservations[].Instances[])' --output text)
   n=$((existing + 1))
-  disk="VolumeSize=20,VolumeType=gp3"
-  [ "$role" = db ] && disk="VolumeSize=100,VolumeType=gp3,Iops=$DB_IOPS,Throughput=$DB_THROUGHPUT"
+  disks=("DeviceName=/dev/xvda,Ebs={VolumeSize=20,VolumeType=gp3,DeleteOnTermination=true}")
+  if [ "$role" = db ]; then
+    disks=("DeviceName=/dev/xvda,Ebs={VolumeSize=100,VolumeType=gp3,Iops=$DB_IOPS,Throughput=$DB_THROUGHPUT,DeleteOnTermination=true}")
+    [ "$DB_WAL_GB" -gt 0 ] && disks+=("DeviceName=/dev/sdf,Ebs={VolumeSize=$DB_WAL_GB,VolumeType=gp3,Iops=$DB_IOPS,Throughput=$DB_THROUGHPUT,DeleteOnTermination=true}")
+  fi
   id=$(aws ec2 run-instances --image-id "$AMI" --instance-type "$TYPE" --key-name $KEY --subnet-id "$SUBNET" \
     --security-group-ids "${GROUP[$role]}" \
-    --block-device-mappings "DeviceName=/dev/xvda,Ebs={$disk,DeleteOnTermination=true}" \
+    --block-device-mappings "${disks[@]}" \
     --tag-specifications "ResourceType=instance,Tags=[{Key=Name,Value=cs6650-a3-$role-$n}]" \
     --query 'Instances[0].InstanceId' --output text)
   echo "launched cs6650-a3-$role-$n: $id"

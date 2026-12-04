@@ -7,7 +7,7 @@ SCP="scp -q -o StrictHostKeyChecking=accept-new"
 ip() { awk -v n="cs6650-a3-$1" '$1==n {print $5}' hosts.txt; }
 common() { $SCP $A3/monitoring/host_stats.sh percore.sh "ec2-user@$(ip $1):"; }
 db() { h=db-1; common $h; $SCP -r $A3/database "ec2-user@$(ip $h):"; $SCP $A3/monitoring/db_monitor.py conf/dbpass "ec2-user@$(ip $h):";
-  $SSH ec2-user@$(ip $h) 'cd database && sudo DB_PASS="$(cat ~/dbpass)" bash postgres-setup.sh'; }
+  $SSH ec2-user@$(ip $h) "cd database && sudo DB_PASS=\"\$(cat ~/dbpass)\" WAL_GB=${WAL_GB:-90} bash postgres-setup.sh"; }
 broker() { h=$1; common $h; $SCP $A3/deployment/rabbitmq-setup.sh conf/rabbitpass "ec2-user@$(ip $h):";
   $SSH ec2-user@$(ip $h) 'sudo RABBIT_PASS="$(cat ~/rabbitpass)" bash rabbitmq-setup.sh && rm ~/rabbitpass'; }
 consumer() { h=consumer-1; common $h; $SCP $A3/consumer-v3/target/consumer.jar $A3/deployment/skitrak-consumer.service $A3/deployment/consumer-setup.sh conf/consumer.env "ec2-user@$(ip $h):";

@@ -1,0 +1,1 @@
+run e3-warm2: 2 client(s) x 128 threads x 2500000 swipes, 10 resorts -> http://internal-cs6650-a3-alb-1738861845.us-west-2.elb.amazonaws.com/skitrak

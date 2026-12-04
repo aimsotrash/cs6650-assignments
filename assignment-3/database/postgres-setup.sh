@@ -4,6 +4,9 @@
 #   sudo DB_PASS=<password for the skitrak user> bash postgres-setup.sh
 # VPC_CIDR (default 172.31.0.0/16, the default VPC) is who may log in over the network; the security group narrows
 # that to the consumer and the ingest servers. PG picks the major version (default 17).
+# WAL_GB=<size>: the WAL goes on the extra EBS volume of that size from aws-setup.sh (found by size, since NVMe names
+# follow no fixed order; used only if it's empty) at /pgwal, so WAL writes don't compete with the data files' writes
+# (the lab caps each gp3 volume at 3000 IOPS / 125 MB/s)
 set -euo pipefail
 : "${DB_PASS:?set DB_PASS (password for the skitrak user)}"
 PG=${PG:-17}
@@ -12,8 +15,22 @@ cd "$(dirname "$0")"
 
 dnf install -y "postgresql$PG-server" "postgresql$PG-contrib" sysstat
 DATA=/var/lib/pgsql/data
+bysize() { lsblk -dbnpo NAME,SIZE,TYPE | awk -v s=$(( $1 << 30 )) '$3 == "disk" && $2 == s {print $1}'; }
+empty() { for d in "$@"; do if blkid "$d" > /dev/null; then echo "$d already has a filesystem, not touching it" >&2; exit 1; fi; done; }
+WAL_DEV=${WAL_GB:+$(bysize "$WAL_GB")}
 if [ ! -f $DATA/PG_VERSION ]; then
   postgresql-setup --initdb
+fi
+if [ -n "$WAL_DEV" ] && [ ! -L $DATA/pg_wal ]; then
+  empty "$WAL_DEV"
+  systemctl stop postgresql || true
+  mkfs.xfs -q "$WAL_DEV"
+  mkdir -p /pgwal
+  echo "UUID=$(blkid -s UUID -o value "$WAL_DEV") /pgwal xfs defaults,noatime,nofail 0 2" >> /etc/fstab
+  mount /pgwal
+  mv $DATA/pg_wal /pgwal/pg_wal
+  ln -s /pgwal/pg_wal $DATA/pg_wal
+  chown -R postgres:postgres /pgwal
 fi
 
 cp skitrak.conf $DATA/skitrak.conf

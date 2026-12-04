@@ -70,6 +70,37 @@ def endurance_db(run="endurance-30m", name="endurance_db.png", title="Endurance:
     save(fig, name)
 
 
+def disks(run, name, title, data, wal):
+    """iostat -dxmt 5 on the DB host (iostat_db.txt): data-disk writes/s and busy %, WAL MB/s; data = device(s) holding
+    the data directory (several are summed for writes/s and averaged for busy %), wal = the WAL device"""
+    t0 = datetime.strptime(rows(f"{RUNS}/{run}/db_metrics.csv")[0]["time"], "%H:%M:%S")
+    t, ts, w, u, wal_mb = [], None, {}, {}, {}
+    for line in open(f"{RUNS}/{run}/iostat_db.txt"):
+        m = re.match(r"\d\d/\d\d/\d\d (\d\d:\d\d:\d\d)", line)
+        if m:
+            ts = (datetime.strptime(m.group(1), "%H:%M:%S") - t0).total_seconds() / 60
+            continue
+        p = line.split()
+        if ts is None or not p or p[0] not in data + (wal,):
+            continue
+        if p[0] == wal:
+            wal_mb[ts] = float(p[8])
+        else:
+            w[ts] = w.get(ts, 0) + float(p[7])
+            u.setdefault(ts, []).append(float(p[-1]))
+    t = sorted(w)
+    fig, axs = plt.subplots(3, 1, figsize=(W, 2.2), sharex=True)
+    axs[0].plot(t, [w[x] / 1000 for x in t], lw=0.6)
+    axs[0].set_ylabel("data k writes/s")
+    axs[1].plot(t, [sum(u[x]) / len(u[x]) for x in t], lw=0.6)
+    axs[1].set_ylabel("data busy %")
+    axs[2].plot(sorted(wal_mb), [wal_mb[x] for x in sorted(wal_mb)], lw=0.6)
+    axs[2].set_ylabel("WAL MB/s")
+    axs[0].set_title(title)
+    axs[2].set_xlabel("minutes")
+    save(fig, name)
+
+
 def ingest_vs_written(run, name, title, brokers):
     qs = [rows(f"{RUNS}/{run}/queue_{b}.csv") for b in brokers]
     n = min(len(q) for q in qs)
@@ -210,6 +241,9 @@ if __name__ == "__main__":
     queue(r2, "queue_endurance2.png", "Endurance run 2 (3 brokers): queue depth", ("b1", "b2", "b3"))
     ingest_vs_written(r2, "ingest_endurance2.png", "Endurance run 2: ingest vs written", ("b1", "b2", "b3"))
     endurance_db(r2, "endurance2_db.png", "Endurance run 2: database")
+    r3 = "e3-endurance-30m"
+    ingest_vs_written(r3, "ingest_endurance3.png", "Endurance run 3: ingest vs written", ("b1", "b2", "b3"))
+    disks(r3, "disks_endurance3.png", "Endurance run 3: database disks", ("nvme0n1",), "nvme1n1")
     db_conns()
     consumer_cpu()
     memory()
