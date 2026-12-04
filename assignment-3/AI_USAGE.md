@@ -2,6 +2,8 @@
 
 **AI tool:** Claude Code
 
+Claude drafted this file from the session; I edited it and checked every claim against the logs.
+
 ## 1. How I used AI
 
 I used Claude Code as a design, implementation-review, debugging, and analysis aid while extending my Assignment 2 SkiTrak message-driven service with PostgreSQL persistence and read APIs. This reflection summarizes AI-assisted work across the assignment. It does not claim that every activity described below appears in one conversation, or that AI independently implemented, ran, or validated the system.
