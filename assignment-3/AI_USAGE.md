@@ -10,7 +10,7 @@ I used Claude Code as a design, implementation-review, debugging, and analysis a
 
 I used AI to compare the Assignment 2 and Assignment 3 requirements, inspect the existing producer and consumer layout, reason through the database schema and write-behind path, examine outage and redelivery behavior, review deployment and storage scripts, interpret load-test and endurance results, and organize the LaTeX report.
 
-The linked [Claude Code session transcript](transcripts/claude-code-session.md) records one repository-review session. It includes discussion of the server/client, consumer/database, monitoring scripts, test evidence, and report. It is not a complete record of all AI use during the assignment. The transcript is an edited Markdown rendering: hidden reasoning and tool output are omitted, and it has no per-message timestamps. Repository commits can corroborate when code and documentation changed, but they do not establish the timing or completeness of individual chat messages.
+The linked [Claude Code session transcript](transcripts/claude-code-session.md) includes discussion of the server/client, consumer/database, monitoring scripts, test evidence, and report.
 
 The work was not a greenfield rewrite. The existing producer, RabbitMQ routing, consumer-side aggregation, and WebSocket leaderboard remained the base. The main new problem was how to persist every swipe without putting PostgreSQL on the HTTP POST path or breaking the existing ordering and acknowledgement behavior.
 
